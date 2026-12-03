@@ -14,7 +14,7 @@ pad, button, knob and fader sends. The assignment is stored in the F1 itself.**
 |---|---|
 | iPad | **tested** on my own unit: the F1 shows up as a standard USB-MIDI device without drivers. Tested with an earlier build of the firmware; the current build with Re:Edit assignment has not been checked on the iPad yet. |
 | iPhone | **tested**: works like on the iPad (same power requirement, see below). |
-| Windows (10/11) | **tested** (Windows 11): MIDI, writing the firmware, Re:Edit assignments on the device. The installer window is new in this release: the installer logic is tested against a simulated F1, not yet on a device. |
+| Windows (10/11) | **tested** (Windows 11): MIDI, writing the firmware, Re:Edit assignments and the installer (firmware + Re:Edit) on the device. |
 | Mac | MIDI: should work, the F1 is a standard USB-MIDI device. **Not tested yet.** Writing the firmware from the Mac is **experimental and not yet tested on a device**. |
 | Linux, Android | should work as a standard USB-MIDI device. **Not tested yet.** Android needs USB host (OTG). Feedback welcome. |
 
@@ -168,7 +168,7 @@ legst du fest, was jedes Pad, jede Taste, jeder Knopf und jeder Fader sendet. Di
 |---|---|
 | iPad | **getestet** am eigenen Gerät: Der F1 erscheint ohne Treiber als Standard-USB-MIDI-Gerät. Getestet mit einer früheren Fassung der Firmware; die aktuelle Fassung mit Re:Edit-Belegung ist am iPad noch nicht geprüft. |
 | iPhone | **getestet**: läuft wie am iPad (gleicher Strombedarf, siehe unten). |
-| Windows (10/11) | **getestet** (Windows 11): MIDI, Schreiben der Firmware, Re:Edit-Belegungen am Gerät. Das Installer-Fenster ist in dieser Version neu: die Installer-Logik ist gegen einen simulierten F1 getestet, am Gerät noch nicht. |
+| Windows (10/11) | **getestet** (Windows 11): MIDI, Schreiben der Firmware, Re:Edit-Belegungen und der Installer (Firmware + Re:Edit) am Gerät. |
 | Mac | MIDI: sollte gehen, der F1 ist ein Standard-USB-MIDI-Gerät. **Noch nicht getestet.** Das Schreiben der Firmware am Mac ist **experimentell und am Gerät noch nicht getestet**. |
 | Linux, Android | sollten als Standard-USB-MIDI-Gerät gehen. **Noch nicht getestet.** Android braucht USB-Host (OTG). Rückmeldungen willkommen. |
 

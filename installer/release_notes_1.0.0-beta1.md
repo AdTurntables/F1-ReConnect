@@ -23,8 +23,8 @@ Downloads folder; the firmware is built from it on your computer. F1 directly vi
 Controller Editor closed. **Never unplug USB while writing.** On the iPad the F1 needs a camera adapter with power
 input or a USB-C adapter/hub with its own power supply (480 mA).
 
-Tested on Windows 11, on the iPad and on the iPhone (USB-MIDI, with an earlier build of the firmware). The installer logic was tested against a simulated F1;
-the installer window itself is new. Mac, Linux and Android are not tested yet.
+Tested on Windows 11, on the iPad and on the iPhone (USB-MIDI, with an earlier build of the firmware). The Windows installer was tested on
+a real F1. Mac, Linux and Android are not tested yet.
 Please report every test, also a successful one, as an issue: operating system, device, app, what happened.
 
 No NI firmware in the repository or in the programs. Private hobby project, not affiliated with Native Instruments.
@@ -57,8 +57,8 @@ Downloads; daraus entsteht die Firmware auf deinem Rechner. F1 direkt per USB (k
 Editor geschlossen. **USB beim Schreiben nie trennen.** Am iPad braucht der F1 einen Kamera-Adapter mit Stromeingang
 bzw. einen USB-C-Adapter/Hub mit eigenem Netzteil (480 mA).
 
-Getestet unter Windows 11, am iPad und am iPhone (USB-MIDI, mit einer früheren Fassung der Firmware). Die Installer-Logik ist gegen einen simulierten F1
-getestet, das Installer-Fenster selbst ist neu. Mac, Linux und Android sind noch nicht getestet.
+Getestet unter Windows 11, am iPad und am iPhone (USB-MIDI, mit einer früheren Fassung der Firmware). Der Windows-Installer ist an einem
+echten F1 getestet. Mac, Linux und Android sind noch nicht getestet.
 Bitte melde jeden Test, auch einen erfolgreichen, als Issue: Betriebssystem, Gerät, App, was passiert ist.
 
 Keine NI-Firmware im Repository oder in den Programmen. Privates Hobby-Projekt, kein Produkt von Native Instruments.
