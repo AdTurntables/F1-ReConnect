@@ -1,8 +1,11 @@
 """Gemeinsame Bauteile der Release-Bauten und der Windows-Bau mit PyInstaller.
 
-  python installer/build_programs.py            baut dist_win/ReConnect-F1-Installer.exe und dist_win/ReEdit.exe
-                                                 und die Texte fuer Inno Setup (dist_win/setup/)
-  (Aufruf normalerweise ueber installer/build_windows.ps1, das danach Inno Setup startet.)
+  python installer/build_programs.py            baut dist_win/ReEdit.exe, dann dist_win/ReConnect-F1-Installer.exe
+                                                 (mit ReEdit.exe darin) und release/F1-ReConnect-<Version>-Windows.exe
+  (oder installer/build_windows.ps1)
+
+Es gibt kein eigenes Setup: heruntergeladen wird nur der Installer. Er spielt die Firmware auf den F1 und legt den
+Editor Re:Edit mit auf den Rechner (installer/reedit_install.py).
 
 Aufbau der fertigen Programme: eingefroren werden nur Python und ein kleiner Starter (installer/run_installer.py
 bzw. tools/reedit/reedit_start.py). Die Projektdateien liegen als Daten unter <RES> im selben Aufbau wie im
@@ -44,12 +47,16 @@ RES_INSTALLER = RES_REEDIT + [
     "installer/reconnect_f1_gui.py",
     "installer/run_installer.py",
     "installer/intro.frames",
+    "installer/reedit_install.py",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt",
+    "installer/licenses/*",
 ]
 STARTER_INSTALLER = "installer/run_installer.py"
 STARTER_REEDIT = "tools/reedit/reedit_start.py"
 # Projektmodule (kommen als Daten mit, werden nie eingefroren)
 LOCAL_MODULES = {"f1", "f1dfu", "f1cfg", "reedit", "reedit_start", "aus_ni_firmware", "reconnect_f1_installer",
-                 "reconnect_f1_gui", "run_installer"}
+                 "reconnect_f1_gui", "run_installer", "reedit_install"}
 OPTIONAL_MODULES = {"usb", "libusb_package"}   # nur macOS/Linux, unter Windows bewusst nicht dabei
 
 # NIs Firmware (Original-Image in voller xflash-Form) und das daraus gebaute Re:Edit-Basis-Image
@@ -255,7 +262,7 @@ def icon_icns(kind="reedit"):
 
 # --------------------------------------------------------------------------------------------- Texte
 def disclaimer_texts():
-    """(deutsch, englisch) aus reconnect_f1_installer (eine Quelle fuer Installer und Setup)."""
+    """(deutsch, englisch) aus reconnect_f1_installer; prueft dabei, dass die Versionen zusammenpassen."""
     sys.path.insert(0, HERE)
     import reconnect_f1_installer as zi
     if zi.VERSION != VERSION_TEXT:
@@ -264,90 +271,7 @@ def disclaimer_texts():
     return zi.DISCLAIMER_DE.strip("\n"), zi.DISCLAIMER.strip("\n")
 
 
-def license_text(lang):
-    de, en = disclaimer_texts()
-    with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as fh:
-        lic = fh.read().strip("\n")
-    if lang == "de":
-        head = ("%s %s - Installation\n\nBitte lies den Hinweis. Mit \"Ich akzeptiere\" bestätigst du ihn.\n"
-                "Der Hinweis wird vor dem Schreiben auf den F1 noch einmal im Installer angezeigt.\n\n" %
-                (PRODUCT, VERSION_TEXT))
-        return head + de + "\n\n" + en + "\n\nLizenz des Programms (MIT, englisch):\n\n" + lic + "\n"
-    head = ("%s %s - setup\n\nPlease read the notice. With \"I accept\" you confirm it.\n"
-            "The installer shows the notice again before anything is written to the F1.\n\n" % (PRODUCT, VERSION_TEXT))
-    return head + en + "\n\n" + de + "\n\nProgram licence (MIT):\n\n" + lic + "\n"
-
-
-README_WIN = """Re:Connect F1 {ver} - Windows
-==============================
-
-DEUTSCH
-Im Startmenü (Ordner "Re-Connect F1"):
-  Re-Connect F1 Installer   spielt die Firmware Re:Connect F1 auf den Traktor Kontrol F1 (MK1) auf
-  Re-Edit                   grafischer MIDI-Editor (Belegung ändern, testen, auf den F1 schreiben)
-Voraussetzungen:
-  - NIs Treiber "Traktor Kontrol F1" ist installiert (für das Schreiben auf den F1).
-  - NIs kostenloser "Device Updater" 1.7.0 für PC (DeviceUpdater_170_PC.zip) liegt im Ordner Downloads. Daraus
-    wird die Firmware auf deinem Rechner gebaut; die Programme enthalten keine Firmware von Native Instruments.
-  - F1 direkt per USB anschließen (kein Hub), Traktor und NIs Controller Editor schließen.
-  - Während des Schreibens das USB-Kabel nie trennen.
-Re:Edit braucht Google Chrome, Microsoft Edge oder Brave (Web MIDI).
-Daten: Dokumente\\ReConnect-F1 (erzeugte Firmware, Re:Edit-Stand), Backups: Dokumente\\ReConnect-F1-Backup.
-Die Deinstallation entfernt nur die Programme, nie diese Ordner.
-Protokoll des Installers: %TEMP%\\ReConnect-F1-Installer.log
-
-ENGLISH
-In the Start menu (folder "Re-Connect F1"):
-  Re-Connect F1 Installer   writes the Re:Connect F1 firmware to the Traktor Kontrol F1 (MK1)
-  Re-Edit                   graphical MIDI editor (change the mapping, test it, write it to the F1)
-Requirements:
-  - NI's driver "Traktor Kontrol F1" is installed (needed to write to the F1).
-  - NI's free "Device Updater" 1.7.0 for PC (DeviceUpdater_170_PC.zip) is in your Downloads folder. The firmware
-    is built from it on your computer; the programs contain no Native Instruments firmware.
-  - Connect the F1 directly via USB (no hub), close Traktor and NI's Controller Editor.
-  - Never unplug USB while writing.
-Re:Edit needs Google Chrome, Microsoft Edge or Brave (Web MIDI).
-Data: Documents\\ReConnect-F1 (generated firmware, Re:Edit state), backups: Documents\\ReConnect-F1-Backup.
-Uninstalling removes only the programs, never these folders.
-Installer log: %TEMP%\\ReConnect-F1-Installer.log
-
-{url}
-Private hobby project, not affiliated with Native Instruments, no warranty. Use at your own risk.
-"""
-
-
-def write_setup_texts(outdir):
-    """Texte fuer Inno Setup (UTF-8 mit BOM, CRLF): Lizenz/Hinweis DE+EN, LIES MICH, Lizenzen."""
-    os.makedirs(outdir, exist_ok=True)
-    files = {
-        "license_de.txt": license_text("de"),
-        "license_en.txt": license_text("en"),
-        "LIES MICH - READ ME.txt": README_WIN.format(ver=VERSION_TEXT, url=REPO_URL),
-    }
-    for name, text in files.items():
-        with open(os.path.join(outdir, name), "w", encoding="utf-8-sig", newline="\r\n") as fh:
-            fh.write(text)
-    for name in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):
-        with open(os.path.join(ROOT, name), encoding="utf-8") as fh:
-            text = fh.read()
-        target = "LICENSE.txt" if name == "LICENSE" else name
-        with open(os.path.join(outdir, target), "w", encoding="utf-8-sig", newline="\r\n") as fh:
-            fh.write(text)
-    write_license_dir(os.path.join(outdir, "licenses"), python_license=os.path.join(sys.base_prefix, "LICENSE.txt"))
-    return outdir
-
-
 LICENSE_DIR = os.path.join(ROOT, "installer", "licenses")
-
-
-def write_license_dir(outdir, python_license=None):
-    """Lizenztexte der mitgelieferten fremden Bestandteile (installer/licenses + Pythons LICENSE.txt)."""
-    os.makedirs(outdir, exist_ok=True)
-    for name in sorted(os.listdir(LICENSE_DIR)):
-        shutil.copyfile(os.path.join(LICENSE_DIR, name), os.path.join(outdir, name))
-    if python_license and os.path.isfile(python_license):
-        shutil.copyfile(python_license, os.path.join(outdir, "Python-LICENSE.txt"))
-    return outdir
 
 
 # --------------------------------------------------------------------------------------------- PyInstaller
@@ -375,7 +299,8 @@ def version_file(name, exe, description):
     return p
 
 
-def pyinstaller(name, starter, patterns, description, icon=None, exclude=(), distpath=DIST_WIN):
+def pyinstaller(name, starter, patterns, description, icon=None, exclude=(), distpath=DIST_WIN, extra=()):
+    """extra: [(Quelldatei, Zielordner unter <RES>)] zusaetzlich (z. B. die fertige ReEdit.exe im Installer)."""
     work = os.path.join(BUILD, "pyi_" + name)
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
             "--name", name, "--distpath", distpath, "--workpath", work, "--specpath", work,
@@ -386,7 +311,7 @@ def pyinstaller(name, starter, patterns, description, icon=None, exclude=(), dis
         args += ["--exclude-module", mod]                 # kommen als Daten mit bzw. werden nicht gebraucht
     for mod in hidden_imports(patterns, exclude):
         args += ["--hidden-import", mod]
-    for src, dest in resource_files(patterns):
+    for src, dest in list(resource_files(patterns)) + list(extra):
         args += ["--add-data", "%s%s%s" % (src, os.pathsep, dest)]
     args.append(os.path.join(ROOT, *starter.split("/")))
     print("PyInstaller:", name, "(%d Ressourcen)" % len(resource_files(patterns)))
@@ -402,11 +327,15 @@ def pyinstaller(name, starter, patterns, description, icon=None, exclude=(), dis
 NO_SSL = ("ssl", "_ssl", "_hashlib")
 
 
+WIN_OUT = os.path.join(RELEASE, "F1-ReConnect-%s-Windows.exe" % VERSION_TAG)
+
+
 def build_windows():
     if os.name != "nt":
         print("Hinweis: die Windows-Programme werden unter Windows gebaut (hier entstehen Programme fuer", sys.platform + ").")
     if importlib.util.find_spec("PyInstaller") is None:
         raise SystemExit("PyInstaller fehlt: python -m pip install pyinstaller")
+    disclaimer_texts()                                    # Versionen pruefen
     check_py312(RES_INSTALLER)
     print("Ressourcen geprueft:", ni_guard_files(RES_INSTALLER), "Dateien, keine NI-Firmware")
     os.makedirs(DIST_WIN, exist_ok=True)
@@ -414,16 +343,22 @@ def build_windows():
         p = os.path.join(DIST_WIN, old)
         if os.path.exists(p):
             os.remove(p)
-    pyinstaller("ReConnect-F1-Installer", STARTER_INSTALLER, RES_INSTALLER,
-                "Re:Connect F1 Installer", icon_ico("installer"), exclude=NO_SSL)
-    pyinstaller("ReEdit", STARTER_REEDIT, RES_REEDIT, "Re:Edit - MIDI editor for Re:Connect F1",
-                icon_ico("reedit"), exclude=("tkinter", "_tkinter") + NO_SSL)
-    setup = write_setup_texts(os.path.join(DIST_WIN, "setup"))
-    for kind in ("installer", "reedit"):                  # Symbole fuer Inno Setup (Setup/Deinstallation)
-        ico = os.path.join(BUILD, kind + ".ico")
-        if os.path.isfile(ico):
-            shutil.copyfile(ico, os.path.join(setup, kind + ".ico"))
-    print("Fertig:", DIST_WIN)
+    # 1. Re:Edit (kommt danach in den Installer)
+    reedit = pyinstaller("ReEdit", STARTER_REEDIT, RES_REEDIT, "Re:Edit - MIDI editor for Re:Connect F1",
+                         icon_ico("reedit"), exclude=("tkinter", "_tkinter") + NO_SSL)
+    # 2. Installer mit ReEdit.exe (<RES>/reedit_app) und Pythons Lizenztext (<RES>/installer/licenses)
+    extra = [(reedit, "reedit_app")]
+    pylic = os.path.join(sys.base_prefix, "LICENSE.txt")
+    if os.path.isfile(pylic):
+        os.makedirs(BUILD, exist_ok=True)
+        dst = os.path.join(BUILD, "Python-LICENSE.txt")
+        shutil.copyfile(pylic, dst)
+        extra.append((dst, "installer/licenses"))
+    inst = pyinstaller("ReConnect-F1-Installer", STARTER_INSTALLER, RES_INSTALLER,
+                       "Re:Connect F1 Installer", icon_ico("installer"), exclude=NO_SSL, extra=extra)
+    os.makedirs(RELEASE, exist_ok=True)
+    shutil.copyfile(inst, WIN_OUT)
+    print("Fertig: %s (%.1f MB)" % (WIN_OUT, os.path.getsize(WIN_OUT) / 1e6))
 
 
 if __name__ == "__main__":

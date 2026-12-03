@@ -1,4 +1,5 @@
-# Baut die Installer von Re:Connect F1 fuer Windows (Setup.exe) und macOS (DMG + ZIP).
+# Baut den Installer von Re:Connect F1 fuer Windows (eine .exe) und macOS (DMG). Es gibt kein eigenes Setup:
+# der Installer spielt die Firmware auf den F1 und legt den Editor Re:Edit mit auf den Rechner.
 #
 # - Von Hand: Reiter "Actions" -> "release" -> "Run workflow": baut und legt die Dateien als Artefakte ab.
 # - Push eines Tags v* (z. B. v1.0.0-beta1): baut zusaetzlich einen Release-ENTWURF (draft, pre-release) mit den
@@ -25,24 +26,40 @@ jobs:
         run: python -I -m unittest discover -s tests
       - name: PyInstaller und Pillow
         run: python -m pip install --disable-pip-version-check pyinstaller pillow
-      - name: Inno Setup sicherstellen
-        shell: pwsh
-        run: |
-          $have = (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -or (Test-Path "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
-          if (-not $have) { choco install innosetup -y --no-progress }
-      - name: Programme und Setup bauen
+      - name: Installer bauen (mit Re:Edit darin)
         shell: pwsh
         run: ./installer/build_windows.ps1
-      - name: Setup vorhanden?
+      - name: Test - Re:Edit aus dem Installer einrichten und wieder entfernen (ohne F1)
         shell: pwsh
         run: |
-          $f = Get-ChildItem release/*-Windows-Setup.exe
-          if (-not $f) { throw "Setup.exe fehlt" }
-          $f | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+          $exe = Get-Item release/*-Windows.exe
+          "{0}  {1:N1} MB" -f $exe.Name, ($exe.Length / 1MB)
+          $p = Start-Process $exe.FullName -ArgumentList "--cli","reedit","--lang","en" -Wait -PassThru
+          Get-Content "$env:TEMP\ReConnect-F1-Installer.log"
+          if ($p.ExitCode -ne 0) { throw "Re:Edit-Einrichtung fehlgeschlagen ($($p.ExitCode))" }
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\Re-Connect F1"
+          $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "Re-Connect F1\Re-Edit.lnk"
+          $desk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Re-Edit.lnk"
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ReConnectF1.ReEdit"
+          foreach ($f in @("$dir\ReEdit.exe", "$dir\uninstall.cmd", "$dir\LICENSE.txt", $menu, $desk)) { if (-not (Test-Path $f)) { throw "fehlt: $f" } }
+          if (-not (Test-Path $key)) { throw "kein Eintrag unter Installierte Apps" }
+          (Get-ItemProperty $key).DisplayName
+          $r = Start-Process "$dir\ReEdit.exe" -ArgumentList "--kein-browser","--port","8768" -PassThru
+          Start-Sleep 8
+          (Invoke-WebRequest http://127.0.0.1:8768/api/status -UseBasicParsing).Content.Substring(0, 120)
+          Stop-Process -Id $r.Id -Force -ErrorAction SilentlyContinue
+          Get-Process ReEdit -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          $u = (Get-ItemProperty $key).UninstallString
+          $u
+          Start-Process cmd.exe -ArgumentList ($u -replace '^cmd\.exe\s+', '') -Wait
+          Start-Sleep 5
+          foreach ($f in @($dir, $menu, $desk, $key)) { if (Test-Path $f) { throw "nach dem Entfernen noch da: $f" } }
+          "Re:Edit eingerichtet, gestartet und wieder entfernt."
       - uses: actions/upload-artifact@v4
         with:
           name: F1-ReConnect-Windows
-          path: release/*-Windows-Setup.exe
+          path: release/*-Windows.exe
           if-no-files-found: error
 
   macos:
@@ -60,20 +77,19 @@ jobs:
         with:
           path: installer/mac_vendor
           key: mac-vendor-${{ hashFiles('installer/make_mac_app.py') }}
-      - name: Mac-Apps und ZIP bauen (laedt python-build-standalone, pyusb, libusb-package mit SHA-256-Pruefung)
+      - name: Mac-App und ZIP bauen (laedt python-build-standalone, pyusb, libusb-package mit SHA-256-Pruefung)
         run: python installer/make_mac_app.py
       - name: Rauchtest der Apps (mitgeliefertes Python, ohne F1)
         run: |
           set -eu
           export F1_RECONNECT_DATA="$RUNNER_TEMP/f1data" F1_RECONNECT_PACKAGED=1
-          for a in "Re-Connect F1 Installer" "Re-Edit"; do
-            C="dist_mac/$a.app/Contents"
+          I="dist_mac/Re-Connect F1 Installer.app/Contents"
+          for C in "$I" "$I/Resources/Re-Edit.app/Contents"; do
             plutil -lint "$C/Info.plist"
             sh -n "$C/MacOS/"*
             PY="$C/Resources/python-$(uname -m)/bin/python3.12"
             "$PY" -I -B -c "import usb.core, libusb_package, json, http.server; b = libusb_package.get_libusb1_backend(); print('libusb', b is not None, len(list(usb.core.find(find_all=True, backend=b))), 'USB-Geraete')"
           done
-          I="dist_mac/Re-Connect F1 Installer.app/Contents"
           "$I/Resources/python-$(uname -m)/bin/python3.12" -I -B -c "import tkinter; print('tk', tkinter.TkVersion)"
           set +e
           "$I/Resources/python-$(uname -m)/bin/python3.12" -I -B "$I/Resources/app/installer/run_installer.py" --cli check --lang en > out.txt 2>&1
@@ -81,7 +97,7 @@ jobs:
           cat out.txt
           grep -q "installer 1.0 Beta 1" out.txt
           if grep -q "Traceback" out.txt; then echo "Absturz im Installer"; exit 1; fi
-          E="dist_mac/Re-Edit.app/Contents"
+          E="$I/Resources/Re-Edit.app/Contents"
           "$E/Resources/python-$(uname -m)/bin/python3.12" -I -B "$E/Resources/app/tools/reedit/reedit_start.py" --kein-browser --port 8766 > reedit.txt 2>&1 &
           P=$!
           sleep 6
@@ -90,28 +106,23 @@ jobs:
           grep -q '"plattform": "darwin"' status.json
       - name: DMG bauen
         run: sh installer/build_mac_dmg.sh
-      - name: PKG bauen
-        run: sh installer/build_mac_pkg.sh
-      - name: PKG-Test (installieren nach /Applications, Apps starten, ohne F1)
+      - name: Test - Re-Edit aus dem Installer nach /Applications legen und starten (ohne F1)
         run: |
           set -eu
-          sudo installer -pkg release/*-Mac.pkg -target /
-          export F1_RECONNECT_DATA="$RUNNER_TEMP/f1pkg"
-          for a in "Re-Connect F1 Installer" "Re-Edit"; do test -x "/Applications/$a.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "/Applications/$a.app/Contents/Info.plist")"; done
+          I="dist_mac/Re-Connect F1 Installer.app/Contents"
+          "$I/Resources/python-$(uname -m)/bin/python3.12" -I -B "$I/Resources/app/installer/run_installer.py" --cli reedit --lang en
           E="/Applications/Re-Edit.app/Contents"
-          F1_RECONNECT_PACKAGED=1 "$E/Resources/python-$(uname -m)/bin/python3.12" -I -B "$E/Resources/app/tools/reedit/reedit_start.py" --kein-browser --port 8767 > pkg_reedit.txt 2>&1 &
+          test -x "$E/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$E/Info.plist")"
+          export F1_RECONNECT_DATA="$RUNNER_TEMP/f1inst"
+          F1_RECONNECT_PACKAGED=1 "$E/Resources/python-$(uname -m)/bin/python3.12" -I -B "$E/Resources/app/tools/reedit/reedit_start.py" --kein-browser --port 8767 > inst_reedit.txt 2>&1 &
           P=$!
           sleep 6
-          curl -fsS http://127.0.0.1:8767/api/status | head -c 300 || { cat pkg_reedit.txt; kill $P; exit 1; }
+          curl -fsS http://127.0.0.1:8767/api/status | head -c 200 || { cat inst_reedit.txt; kill $P; exit 1; }
           kill $P || true
-          pkgutil --pkgs | grep reconnect-f1
       - uses: actions/upload-artifact@v4
         with:
           name: F1-ReConnect-Mac
-          path: |
-            release/*-Mac.dmg
-            release/*-Mac.pkg
-            release/*-Mac.zip
+          path: release/*-Mac.dmg
           if-no-files-found: error
 
   release:
@@ -131,7 +142,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: artifacts }
       - name: Dateien sammeln und Pruefsummen
-        run: python installer/make_release.py --from artifacts --require windows --require dmg --require pkg --require zip
+        run: python installer/make_release.py --from artifacts --require windows --require dmg
       - uses: softprops/action-gh-release@v2
         with:
           name: "Re:Connect F1 1.0 Beta 1"
@@ -140,8 +151,6 @@ jobs:
           prerelease: true
           fail_on_unmatched_files: true
           files: |
-            release/F1-ReConnect-*-Windows-Setup.exe
+            release/F1-ReConnect-*-Windows.exe
             release/F1-ReConnect-*-Mac.dmg
-            release/F1-ReConnect-*-Mac.pkg
-            release/F1-ReConnect-*-Mac.zip
             release/SHA256SUMS.txt

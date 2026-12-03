@@ -1,7 +1,7 @@
 """Fenster des Re:Connect-F1-Installers (tkinter).
 
 Schritte: Sprache -> Willkommen -> Hinweis (muss bestaetigt werden) -> NI-Firmware -> Geraet pruefen -> Installieren
--> Fertig. Dazu "Wiederherstellen ..." (NIs Werks-Firmware oder ein Backup). Die Arbeit macht die getestete Klasse
+(Firmware auf den F1 und, wenn angehakt, der Editor Re:Edit auf den Rechner: reedit_install.py) -> Fertig. Dazu "Wiederherstellen ..." (NIs Werks-Firmware oder ein Backup). Die Arbeit macht die getestete Klasse
 Installer aus reconnect_f1_installer.py in einem eigenen Thread; Ausgaben und Fortschritt kommen ueber eine
 Warteschlange zurueck.
 """
@@ -92,16 +92,21 @@ G = {
     "done_title": ("Fertig", "Done"),
     "done_body": ("%s läuft. Der F1 meldet sich jetzt als USB-MIDI-Gerät – am iPad (mit Kamera-Adapter), am Mac und "
                   "unter Windows.\n\n"
-                  "• Belegung ändern: Re:Edit (eigenes Programm: Startmenü bzw. „Re-Edit.app“)\n"
+                  "• Belegung ändern: mit dem Editor Re:Edit\n"
                   "• Pad-Bänke: SHIFT gedrückt halten und den Encoder drehen (Anzeige b1 … b4)\n"
                   "• Windows: Fehlt der MIDI-Port, den F1 kurz abziehen oder den Dienst „midisrv“ neu starten\n"
                   "• Zurück zu NIs Firmware: „Wiederherstellen …“",
                   "%s is running. The F1 now shows up as a USB MIDI device – on the iPad (with camera adapter), on the "
                   "Mac and on Windows.\n\n"
-                  "• Change the mapping: Re:Edit (separate program: Start menu or “Re-Edit.app”)\n"
+                  "• Change the mapping: with the Re:Edit editor\n"
                   "• Pad banks: hold SHIFT and turn the encoder (display b1 … b4)\n"
                   "• Windows: if the MIDI port is missing, unplug the F1 briefly or restart the “midisrv” service\n"
                   "• Back to NI's firmware: “Restore …”"),
+    "reedit_opt": ("Editor Re:Edit mit installieren (Startmenü und Desktop)",
+                   "Also install the Re:Edit editor (Start menu and desktop)"),
+    "reedit_run": ("Re:Edit wird installiert …", "Installing Re:Edit …"),
+    "reedit_open": ("Re:Edit öffnen", "Open Re:Edit"),
+    "reedit_again": ("Re:Edit installieren", "Install Re:Edit"),
     "rs_title": ("Wiederherstellen", "Restore"),
     "rs_sub": ("Vorher wird der aktuelle Stand im F1 gesichert.", "The current state of the F1 is backed up first."),
     "rs_factory": ("NIs Werks-Firmware aktivieren", "Activate NI's factory firmware"),
@@ -149,6 +154,8 @@ MAC_TEXTS = {
                "macOS/Linux: no NI driver needed – access via libusb is experimental and not yet tested on the device"),
     "win_midi": ("• Windows: Fehlt der MIDI-Port, den F1 kurz abziehen oder den Dienst „midisrv“ neu starten\n",
                  "• Windows: if the MIDI port is missing, unplug the F1 briefly or restart the “midisrv” service\n"),
+    "reedit_opt": ("Editor Re:Edit mit installieren (Ordner Programme)",
+                   "Also install the Re:Edit editor (Applications folder)"),
     "mac_midi": ("• macOS: Der F1 erscheint in „Audio-MIDI-Setup“; fehlt er, den F1 kurz abziehen\n",
                  "• macOS: the F1 shows up in “Audio MIDI Setup”; if it is missing, unplug the F1 briefly\n"),
 }
@@ -161,6 +168,8 @@ def platform_texts(platform=None):
         return
     for L in (0, 1):
         G["needs_list"][L][2] = MAC_TEXTS["driver"][L]
+    if platform == "darwin":
+        G["reedit_opt"] = MAC_TEXTS["reedit_opt"]
     G["done_body"] = tuple(b.replace(MAC_TEXTS["win_midi"][L], MAC_TEXTS["mac_midi"][L] if platform == "darwin" else "")
                            for L, b in enumerate(G["done_body"]))
 
@@ -245,6 +254,8 @@ class App:
             pass
         st.configure("R.Horizontal.TProgressbar", troughcolor=PANEL2, background=ACC, bordercolor=LINE,
                      lightcolor=ACC, darkcolor=ACC, thickness=14)
+        self.want_reedit = tk.BooleanVar(master=self.root, value=True)
+        self.reedit = None                          # (ok, Pfad, Zeilen) nach dem Einrichten von Re:Edit
         self.inst = zi.Installer(opener=opener or zi.device_opener, backup_dir=backup_dir, ask=make_ask(zi, self))
         if updater:
             self.inst.updater_path = updater
@@ -623,6 +634,8 @@ class App:
         row.pack(anchor="w", pady=6)
         self.b_inst = self.button(row, self.g("inst_go"), self.run_install, primary=True)
         self.b_inst.pack(side="left")
+        tk.Checkbutton(self.body, text=self.g("reedit_opt"), variable=self.want_reedit, font=self.F(10), bg=BG, fg=TEXT,
+                       activebackground=BG, selectcolor=PANEL, anchor="w").pack(fill="x", pady=(4, 0))
         self.logbox(8)
         self.next_on("disabled")
 
@@ -642,6 +655,8 @@ class App:
                 self.res.configure(text=self.g("inst_ok"), fg=OK)
                 self.kind = "ziel"
                 self.next_on("normal")
+                if self.want_reedit.get():
+                    self.install_reedit()
             else:
                 self.res.configure(text=self.g("inst_bad"), fg=BAD)
                 self.b_inst.configure(state="normal", bg=ACC)
@@ -650,7 +665,63 @@ class App:
     def p6(self):
         self.h1(self.g("done_title"))
         self.text(self.body, self.g("done_body") % self.zi.PRODUCT, 11)
+        tk.Frame(self.body, bg=BG, height=16).pack()
+        self.reedit_state = self.text(self.body, "", 10)
+        row = tk.Frame(self.body, bg=BG)
+        row.pack(anchor="w", pady=10)
+        self.b_reedit = self.button(row, self.g("reedit_open"), self.open_reedit, primary=True)
+        self.b_reedit.pack(side="left")
         self.next_on("disabled")
+        if self.reedit is None and self.want_reedit.get():
+            self.install_reedit()
+        else:
+            self._show_reedit()
+
+    # ------------------------------------------------------------------ Re:Edit auf den Rechner
+    def install_reedit(self):
+        if self.busy:
+            return
+        import reedit_install
+        if hasattr(self, "reedit_state") and self.reedit_state.winfo_exists():
+            self.reedit_state.configure(text=self.g("reedit_run"), fg=MUTE)
+
+        def run():
+            ok, path, lines = reedit_install.install(self.L)
+            for ln in lines:
+                print(ln)
+            return (ok, path, lines)
+
+        def done(r):
+            self.reedit = r if isinstance(r, tuple) else (False, None, [str(r)])
+            if self.page == 5:
+                self.next_on("normal")
+            elif self.page == 6:
+                self.next_on("disabled")
+            self._show_reedit()
+        self.work(run, done)
+
+    def _show_reedit(self):
+        if self.page != 6 or not hasattr(self, "reedit_state") or not self.reedit_state.winfo_exists():
+            return
+        r = self.reedit
+        if r is None:
+            self.reedit_state.configure(text="")
+            self.b_reedit.configure(text=self.g("reedit_again"), command=self.install_reedit)
+            return
+        ok, path, lines = r
+        self.reedit_state.configure(text="\n".join(lines), fg=OK if ok else BAD)
+        if ok:
+            self.b_reedit.configure(text=self.g("reedit_open"), command=self.open_reedit)
+        else:
+            self.b_reedit.configure(text=self.g("reedit_again"), command=self.install_reedit)
+
+    def open_reedit(self):
+        if self.reedit and self.reedit[0]:
+            import reedit_install
+            try:
+                reedit_install.launch(self.reedit[1])
+            except OSError as e:
+                self.dialog(str(e), question=False)
 
     # ------------------------------------------------------------------ Wiederherstellen
     def restore_dialog(self):

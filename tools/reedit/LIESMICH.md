@@ -8,8 +8,8 @@ ohne dass ein Rechner läuft.
 
 | System | So geht es |
 |---|---|
-| Windows | Mit dem Setup aus den Releases installiert: Startmenü → **Re-Connect F1** → **Re-Edit**. |
-| macOS | **Re-Edit** aus Programme starten (mit dem PKG-Installer bzw. aus DMG oder ZIP der Releases). Beim ersten Start Rechtsklick → Öffnen (ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). |
+| Windows | Der Installer aus den Releases legt Re:Edit mit auf den Rechner: Startmenü → **Re-Connect F1** → **Re-Edit** oder Desktop. |
+| macOS | Der Installer aus den Releases legt **Re-Edit** nach Programme; von dort starten. |
 | Aus den Quellen | `python -I tools/reedit/reedit.py` (`--browser` = normaler Browser, `--kein-browser` = nur Server). Am Mac auch `Re-Edit starten.command` (einmal `chmod +x`). |
 
 Re:Edit öffnet sich in einem **eigenen Fenster** ohne Adressleiste. Technisch ist das Chrome, Edge oder Brave im

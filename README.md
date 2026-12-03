@@ -14,7 +14,7 @@ pad, button, knob and fader sends. The assignment is stored in the F1 itself.**
 |---|---|
 | iPad | **tested** on my own unit: the F1 shows up as a standard USB-MIDI device without drivers. Tested with an earlier build of the firmware; the current build with Re:Edit assignment has not been checked on the iPad yet. |
 | iPhone | **tested**: works like on the iPad (same power requirement, see below). |
-| Windows (10/11) | **tested** (Windows 11): MIDI, writing the firmware, Re:Edit assignments on the device. The setup and the installer window are new in this release: the installer logic is tested against a simulated F1, not yet on a device. |
+| Windows (10/11) | **tested** (Windows 11): MIDI, writing the firmware, Re:Edit assignments on the device. The installer window is new in this release: the installer logic is tested against a simulated F1, not yet on a device. |
 | Mac | MIDI: should work, the F1 is a standard USB-MIDI device. **Not tested yet.** Writing the firmware from the Mac is **experimental and not yet tested on a device**. |
 | Linux, Android | should work as a standard USB-MIDI device. **Not tested yet.** Android needs USB host (OTG). Feedback welcome. |
 
@@ -49,10 +49,10 @@ Under **[Releases](../../releases)**:
 
 | File | What for |
 |---|---|
-| `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup for Windows: installs the **Re:Connect F1 Installer** and **Re:Edit** |
-| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | **Installer for macOS** (Apple Silicon + Intel): installs **Re-Connect F1 Installer** and **Re-Edit** into Applications |
-| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | the same two Mac apps as a disk image, to drag into Applications yourself |
-| `F1-ReConnect-1.0.0-beta1-Mac.zip` | the same Mac apps as a ZIP, in case the DMG is missing or does not open |
+| `F1-ReConnect-1.0.0-beta1-Windows.exe` | **Installer for Windows**: writes the firmware to the F1 and installs the **Re:Edit** editor on your computer |
+| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | **Installer for macOS** (Apple Silicon + Intel): the same, as the app **Re-Connect F1 Installer** |
+
+There is no separate setup: you download only the installer. It does everything in one go.
 
 You also need NI's free **Device Updater** (`DeviceUpdater_170_PC.zip`, version 1.7.0) from Native Instruments. The
 firmware is built from it on your computer. Leave the ZIP file in your **Downloads** folder. Mac users also take
@@ -61,30 +61,31 @@ this PC ZIP; it only serves as a source for the firmware.
 ## Install on Windows
 1. Install the driver "Traktor Kontrol F1" from Native Instruments. The installer writes to the F1 through this driver.
 2. Download NI's Device Updater 1.7.0 (`DeviceUpdater_170_PC.zip`) and leave it in **Downloads**.
-3. Run `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe`. It installs for your user only and needs no admin rights.
-   The setup is not signed: if Windows SmartScreen warns, click "More info" → "Run anyway".
-4. Start menu → folder **Re-Connect F1** → **Re-Connect F1 Installer**. Follow the assistant: language → notice → NI firmware → check device →
-   install.
+3. Start `F1-ReConnect-1.0.0-beta1-Windows.exe`. It is not signed: if Windows SmartScreen warns, click
+   "More info" → "Run anyway". No admin rights needed.
+4. Follow the assistant: language → notice → NI firmware → check device → install. In the install step, the box
+   **"Also install the Re:Edit editor"** is ticked: Re:Edit then lands in the Start menu (**Re-Connect F1** →
+   **Re-Edit**) and on the desktop.
 
 The installer reads the F1 first, **always makes a backup** (`Documents\ReConnect-F1-Backup`) and does not overwrite
 unknown firmware. After writing it reads the F1 back and compares. If something does not match, it restores the
-previous state automatically. Uninstall: Windows Settings → Apps → "Re:Connect F1".
+previous state automatically. Keep the installer: you also need it for "Restore …" (back to NI's firmware).
+Remove Re:Edit: Windows Settings → Apps → "Re:Edit (Re:Connect F1)".
 
 ## Install on a Mac (experimental)
-1. Open `F1-ReConnect-1.0.0-beta1-Mac.pkg` and follow the assistant (welcome → notice → install, with your Mac
-   password). It puts both apps into **Applications**.
-2. The package is not signed. If macOS refuses to open it: right-click → **Open** → **Open**. On macOS 15 or newer:
-   try once, then System Settings → Privacy & Security → **Open Anyway**. The same applies to the apps if macOS asks again.
-   Alternative without the assistant: open the `.dmg` and drag both apps into Applications.
+1. Open `F1-ReConnect-1.0.0-beta1-Mac.dmg` and start **Re-Connect F1 Installer** (or drag it into Applications first).
+2. The app is not signed. If macOS refuses to open it: right-click → **Open** → **Open**. On macOS 15 or newer:
+   try once, then System Settings → Privacy & Security → **Open Anyway**.
 3. Download NI's Device Updater 1.7.0 for **PC** (`DeviceUpdater_170_PC.zip`) and leave it in **Downloads**.
-4. Start **Re-Connect F1 Installer** and follow the assistant.
+4. Follow the assistant. In the install step it also puts **Re-Edit** into **Applications**.
 
 No driver is needed on the Mac; the installer talks to the F1 through libusb. **Writing from the Mac has not been
 tested on a device yet.** If you want to be on the safe side, write the firmware on a Windows PC; afterwards the F1
 works on the Mac without any driver. Please report your result either way.
 
 ## Re:Edit (change the assignment)
-Start **Re:Edit** from the Start menu (Windows: **Re-Connect F1** → **Re-Edit**) or from Applications (Mac). It opens in its own window. Click a
+The installer sets up **Re:Edit** at the end (button "Open Re:Edit"). Later: Start menu → **Re-Connect F1** → **Re-Edit**
+or the desktop icon (Windows), or Applications → **Re-Edit** (Mac). It opens in its own window. Click a
 control, choose what it sends, then "Write to F1" or create a firmware file. Re:Edit only changes the assignment
 table; the installer's checks apply here too.
 
@@ -147,7 +148,7 @@ Tests without a device:
 python -I -m unittest discover -s tests
 ```
 
-How the Windows setup and the Mac apps are built: [`installer/LIESMICH.md`](installer/LIESMICH.md).
+How the Windows installer and the Mac app are built: [`installer/LIESMICH.md`](installer/LIESMICH.md).
 
 ## License
 Own code and own documents: [MIT](LICENSE). Third-party parts in the finished programs:
@@ -167,7 +168,7 @@ legst du fest, was jedes Pad, jede Taste, jeder Knopf und jeder Fader sendet. Di
 |---|---|
 | iPad | **getestet** am eigenen Gerät: Der F1 erscheint ohne Treiber als Standard-USB-MIDI-Gerät. Getestet mit einer früheren Fassung der Firmware; die aktuelle Fassung mit Re:Edit-Belegung ist am iPad noch nicht geprüft. |
 | iPhone | **getestet**: läuft wie am iPad (gleicher Strombedarf, siehe unten). |
-| Windows (10/11) | **getestet** (Windows 11): MIDI, Schreiben der Firmware, Re:Edit-Belegungen am Gerät. Setup und Installer-Fenster sind in dieser Version neu: die Installer-Logik ist gegen einen simulierten F1 getestet, am Gerät noch nicht. |
+| Windows (10/11) | **getestet** (Windows 11): MIDI, Schreiben der Firmware, Re:Edit-Belegungen am Gerät. Das Installer-Fenster ist in dieser Version neu: die Installer-Logik ist gegen einen simulierten F1 getestet, am Gerät noch nicht. |
 | Mac | MIDI: sollte gehen, der F1 ist ein Standard-USB-MIDI-Gerät. **Noch nicht getestet.** Das Schreiben der Firmware am Mac ist **experimentell und am Gerät noch nicht getestet**. |
 | Linux, Android | sollten als Standard-USB-MIDI-Gerät gehen. **Noch nicht getestet.** Android braucht USB-Host (OTG). Rückmeldungen willkommen. |
 
@@ -200,10 +201,10 @@ Unter **[Releases](../../releases)**:
 
 | Datei | Wofür |
 |---|---|
-| `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup für Windows: installiert den **Re:Connect F1 Installer** und **Re:Edit** |
-| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | **Installer für macOS** (Apple Silicon + Intel): installiert **Re-Connect F1 Installer** und **Re-Edit** nach Programme |
-| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | dieselben zwei Mac-Apps als Disk-Image, zum selbst nach Programme ziehen |
-| `F1-ReConnect-1.0.0-beta1-Mac.zip` | dieselben Mac-Apps als ZIP, falls die DMG fehlt oder sich nicht öffnen lässt |
+| `F1-ReConnect-1.0.0-beta1-Windows.exe` | **Installer für Windows**: spielt die Firmware auf den F1 und installiert den Editor **Re:Edit** auf deinem Rechner |
+| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | **Installer für macOS** (Apple Silicon + Intel): dasselbe, als App **Re-Connect F1 Installer** |
+
+Ein eigenes Setup gibt es nicht: du lädst nur den Installer herunter. Er erledigt alles in einem Durchgang.
 
 Dazu brauchst du NIs kostenlosen **Device Updater** (`DeviceUpdater_170_PC.zip`, Version 1.7.0) von Native
 Instruments. Daraus entsteht die Firmware auf deinem Rechner. Die ZIP-Datei im Ordner **Downloads** lassen.
@@ -213,30 +214,31 @@ Auch am Mac nimmst du diese PC-ZIP; sie dient nur als Quelle für die Firmware.
 1. Den Treiber „Traktor Kontrol F1“ von Native Instruments installieren. Über diesen Treiber schreibt der Installer
    in den F1.
 2. NIs Device Updater 1.7.0 (`DeviceUpdater_170_PC.zip`) herunterladen und in **Downloads** lassen.
-3. `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` ausführen. Es installiert nur für deinen Benutzer und braucht keine
-   Adminrechte. Das Setup ist nicht signiert: Warnt Windows SmartScreen, „Weitere Informationen“ → „Trotzdem ausführen“.
-4. Startmenü → Ordner **Re-Connect F1** → **Re-Connect F1 Installer**. Dem Assistenten folgen: Sprache → Hinweis → NI-Firmware → Gerät prüfen →
-   Installieren.
+3. `F1-ReConnect-1.0.0-beta1-Windows.exe` starten. Er ist nicht signiert: Warnt Windows SmartScreen, „Weitere
+   Informationen“ → „Trotzdem ausführen“. Adminrechte braucht er nicht.
+4. Dem Assistenten folgen: Sprache → Hinweis → NI-Firmware → Gerät prüfen → Installieren. Beim Installieren ist
+   **„Editor Re:Edit mit installieren“** angehakt: Re:Edit landet dann im Startmenü (**Re-Connect F1** → **Re-Edit**)
+   und auf dem Desktop.
 
 Der Installer liest zuerst den F1, **legt immer ein Backup an** (`Dokumente\ReConnect-F1-Backup`) und überschreibt
 keine unbekannte Firmware. Nach dem Schreiben liest er den F1 zurück und vergleicht. Passt etwas nicht, spielt er
-den vorherigen Stand automatisch zurück. Deinstallieren: Windows-Einstellungen → Apps → „Re:Connect F1“.
+den vorherigen Stand automatisch zurück. Den Installer aufheben: über „Wiederherstellen …“ kommst du damit auch
+zurück zu NIs Firmware. Re:Edit entfernen: Windows-Einstellungen → Apps → „Re:Edit (Re:Connect F1)“.
 
 ## Installieren am Mac (experimentell)
-1. `F1-ReConnect-1.0.0-beta1-Mac.pkg` öffnen und dem Assistenten folgen (Willkommen → Hinweis → Installieren, mit
-   deinem Mac-Passwort). Er legt beide Apps nach **Programme**.
-2. Das Paket ist nicht signiert. Verweigert macOS das Öffnen: Rechtsklick → **Öffnen** → **Öffnen**. Ab macOS 15:
-   einmal versuchen, dann Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen**. Dasselbe gilt für die
-   Apps, falls macOS noch einmal fragt. Ohne Assistent: die `.dmg` öffnen und beide Apps nach Programme ziehen.
+1. `F1-ReConnect-1.0.0-beta1-Mac.dmg` öffnen und **Re-Connect F1 Installer** starten (oder vorher nach Programme ziehen).
+2. Die App ist nicht signiert. Verweigert macOS das Öffnen: Rechtsklick → **Öffnen** → **Öffnen**. Ab macOS 15:
+   einmal versuchen, dann Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen**.
 3. NIs Device Updater 1.7.0 für **PC** (`DeviceUpdater_170_PC.zip`) herunterladen und in **Downloads** lassen.
-4. **Re-Connect F1 Installer** starten und dem Assistenten folgen.
+4. Dem Assistenten folgen. Beim Installieren legt er auch **Re-Edit** nach **Programme**.
 
 Am Mac ist kein Treiber nötig; der Installer spricht den F1 über libusb an. **Das Schreiben am Mac ist am Gerät noch
 nicht getestet.** Wer auf Nummer sicher gehen will, schreibt die Firmware an einem Windows-PC; danach läuft der F1
 auch am Mac ohne Treiber. Bitte melde dein Ergebnis in jedem Fall.
 
 ## Re:Edit (Belegung ändern)
-**Re:Edit** über das Startmenü (Windows: **Re-Connect F1** → **Re-Edit**) bzw. aus Programme (Mac) starten. Es öffnet sich in einem eigenen Fenster.
+Der Installer richtet **Re:Edit** am Ende mit ein (Knopf „Re:Edit öffnen“). Später: Startmenü → **Re-Connect F1** →
+**Re-Edit** oder das Symbol auf dem Desktop (Windows) bzw. Programme → **Re-Edit** (Mac). Es öffnet sich in einem eigenen Fenster.
 Element anklicken, festlegen, was es sendet, dann „In den F1 schreiben“ oder eine Firmware-Datei erzeugen. Re:Edit
 ändert nur die Belegungstabelle; es gelten dieselben Prüfungen wie im Installer.
 
@@ -300,7 +302,7 @@ Tests ohne Gerät:
 python -I -m unittest discover -s tests
 ```
 
-Wie das Windows-Setup und die Mac-Apps gebaut werden: [`installer/LIESMICH.md`](installer/LIESMICH.md).
+Wie der Windows-Installer und die Mac-App gebaut werden: [`installer/LIESMICH.md`](installer/LIESMICH.md).
 Kommentare im Code verweisen teils auf interne Entwicklungsnotizen (z. B. `ANALYSE.md`), die nicht veröffentlicht sind.
 
 ## Lizenz

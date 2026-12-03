@@ -8,8 +8,8 @@ Platte importiert. So laeuft dist/ReEdit.exe auch ausserhalb des Projektordners;
 Re:Edit-Stand) legt es in Dokumente/ReConnect-F1 ab (f1/paths.py; F1_RECONNECT_DATA ueberschreibt).
 
 Windows: eine Datei (--onefile). macOS: auf dem Mac ausfuehren (PyInstaller baut nur fuer das eigene System); fuer
-das Flashen dort vorher  pip install pyusb libusb-package . Die offiziellen Release-Bauten (Inno Setup, DMG, Mac-App
-mit python-build-standalone) liegen unter installer/ und benutzen ebenfalls reedit_start.py als Einstieg.
+das Flashen dort vorher  pip install pyusb libusb-package . Die offiziellen Release-Bauten (Windows-Installer mit
+ReEdit.exe darin, Mac-App mit python-build-standalone und DMG) liegen unter installer/ und benutzen ebenfalls reedit_start.py als Einstieg.
 Zwischendateien: work/tmp/reedit_build.
 """
 import importlib.util

@@ -1,4 +1,4 @@
-"""Baut die eigenstaendigen Mac-Apps von Re:Connect F1 (ohne Python- oder Internet-Voraussetzung beim Nutzer).
+"""Baut die eigenstaendige Mac-App von Re:Connect F1 (ohne Python- oder Internet-Voraussetzung beim Nutzer).
 Laeuft unter Windows UND macOS (Vorbild: Z2-ReConnect installer/make_mac_app.py).
 
   python installer/make_mac_app.py                      ZIP bauen (Bausteine fehlen -> werden geladen und geprueft)
@@ -6,12 +6,14 @@ Laeuft unter Windows UND macOS (Vorbild: Z2-ReConnect installer/make_mac_app.py)
   python installer/make_mac_app.py --dirs               zusaetzlich dist_mac/*.app als Ordner (auf macOS Standard)
 
 Ergebnis:
-  release/F1-ReConnect-<Version>-Mac.zip   mit "Re-Connect F1 Installer.app", "Re-Edit.app",
-                                            "LIES MICH - READ ME.txt", LICENSE.txt, THIRD_PARTY_NOTICES.txt
+  release/F1-ReConnect-<Version>-Mac.zip   mit "Re-Connect F1 Installer.app", "LIES MICH - READ ME.txt",
+                                            LICENSE.txt, THIRD_PARTY_NOTICES.txt, licenses/
   dist_mac/LIES MICH - READ ME.txt          (fuer build_mac_dmg.sh)
-  dist_mac/*.app                            nur mit --dirs bzw. auf macOS (Ausfuehrbar-Bits gesetzt)
+  dist_mac/Re-Connect F1 Installer.app      nur mit --dirs bzw. auf macOS (Ausfuehrbar-Bits gesetzt)
+Es gibt nur diese eine App: der Editor "Re-Edit.app" steckt fertig in ihr (Contents/Resources/Re-Edit.app) und wird
+vom Installer nach /Programme kopiert (installer/reedit_install.py).
 
-Aufbau jeder App:
+Aufbau jeder App (Installer und die eingebettete Re-Edit.app):
   Contents/Info.plist, Contents/PkgInfo
   Contents/MacOS/<Starter>                  Shellskript: waehlt python-arm64 oder python-x86_64, setzt
                                             F1_RECONNECT_PACKAGED=1, Protokoll nach ~/Library/Logs
@@ -128,48 +130,42 @@ README = """Re:Connect F1 {ver} - macOS
 ============================
 
 DEUTSCH
-Enthalten (Apple Silicon und Intel, alles drin - Python, libusb):
-  Re-Connect F1 Installer   spielt die Firmware Re:Connect F1 auf den Traktor Kontrol F1 (MK1) auf
-  Re-Edit                   grafischer MIDI-Editor (Belegung ändern, testen, auf den F1 schreiben)
-1. Beide Apps in den Ordner "Programme" ziehen.
-2. Die Apps sind nicht von Apple beglaubigt, macOS blockiert deshalb den ersten Start:
+"Re-Connect F1 Installer" (Apple Silicon und Intel, alles drin - Python, libusb) spielt die Firmware
+Re:Connect F1 auf den Traktor Kontrol F1 (MK1) und legt dabei den Editor Re-Edit nach "Programme".
+1. Den Installer öffnen (direkt aus diesem Fenster oder vorher in "Programme" ziehen).
+2. Er ist nicht von Apple beglaubigt, macOS blockiert deshalb den ersten Start:
    - Ältere macOS-Versionen: Rechtsklick (Ctrl-Klick) auf die App -> Öffnen -> Öffnen.
    - macOS 15 und neuer: Meldung schließen, dann Systemeinstellungen -> Datenschutz & Sicherheit ->
      ganz unten "Dennoch öffnen" klicken und bestätigen.
-   Das ist pro App nur beim ersten Start nötig.
 3. NIs kostenlosen "Device Updater" 1.7.0 für PC (DeviceUpdater_170_PC.zip) bei Native Instruments laden und im
    Ordner Downloads lassen. Auch am Mac diese PC-ZIP nehmen: sie dient nur als Quelle für die Firmware, die auf
-   deinem Rechner gebaut wird. Die Apps enthalten keine Firmware von Native Instruments.
+   deinem Rechner gebaut wird. Der Installer enthält keine Firmware von Native Instruments.
 4. Fragt macOS nach Zugriff auf "Dokumente" oder "Downloads": erlauben (Backup, Firmware, Device Updater).
 5. F1 direkt per USB anschließen (kein Hub), Traktor und NIs Controller Editor schließen. Kein Treiber nötig.
    Während des Schreibens das USB-Kabel nie trennen.
 Das Schreiben auf den F1 am Mac ist EXPERIMENTELL und am Gerät noch nicht getestet. Wenn möglich unter Windows
-installieren. Re-Edit braucht Google Chrome, Microsoft Edge oder Brave (Web MIDI); die Belegung ändern und testen
-geht auch ohne Schreiben.
-Daten: ~/Documents/ReConnect-F1, Backups: ~/Documents/ReConnect-F1-Backup.
-Protokolle: ~/Library/Logs/ReConnect-F1-Installer.log und ~/Library/Logs/ReEdit.log
+installieren. Re-Edit braucht Google Chrome, Microsoft Edge oder Brave (Web MIDI).
+Re-Edit entfernen: aus "Programme" in den Papierkorb. Daten: ~/Documents/ReConnect-F1, Backups:
+~/Documents/ReConnect-F1-Backup. Protokolle: ~/Library/Logs/ReConnect-F1-Installer.log und ~/Library/Logs/ReEdit.log
 
 ENGLISH
-Included (Apple Silicon and Intel, everything built in - Python, libusb):
-  Re-Connect F1 Installer   writes the Re:Connect F1 firmware to the Traktor Kontrol F1 (MK1)
-  Re-Edit                   graphical MIDI editor (change the mapping, test it, write it to the F1)
-1. Drag both apps into "Applications".
-2. The apps are not notarised by Apple, so macOS blocks the first start:
+"Re-Connect F1 Installer" (Apple Silicon and Intel, everything built in - Python, libusb) writes the
+Re:Connect F1 firmware to the Traktor Kontrol F1 (MK1) and puts the Re-Edit editor into "Applications".
+1. Open the installer (straight from this window, or drag it to "Applications" first).
+2. It is not notarised by Apple, so macOS blocks the first start:
    - Older macOS: right-click (Ctrl-click) the app -> Open -> Open.
    - macOS 15 and newer: close the message, then System Settings -> Privacy & Security ->
      scroll down, click "Open Anyway" and confirm.
-   This is needed only once per app.
 3. Download NI's free "Device Updater" 1.7.0 for PC (DeviceUpdater_170_PC.zip) from Native Instruments and leave
    it in your Downloads folder. Use this PC ZIP on the Mac too: it is only the source of the firmware, which is
-   built on your computer. The apps contain no Native Instruments firmware.
+   built on your computer. The installer contains no Native Instruments firmware.
 4. If macOS asks for access to "Documents" or "Downloads": allow it (backup, firmware, Device Updater).
 5. Connect the F1 directly via USB (no hub), close Traktor and NI's Controller Editor. No driver needed.
    Never unplug USB while writing.
 Writing to the F1 on a Mac is EXPERIMENTAL and not yet tested on a device. If possible, install on Windows.
-Re-Edit needs Google Chrome, Microsoft Edge or Brave (Web MIDI); changing and testing a mapping works without
-writing, too.
-Data: ~/Documents/ReConnect-F1, backups: ~/Documents/ReConnect-F1-Backup.
-Logs: ~/Library/Logs/ReConnect-F1-Installer.log and ~/Library/Logs/ReEdit.log
+Re-Edit needs Google Chrome, Microsoft Edge or Brave (Web MIDI).
+Remove Re-Edit: drag it from "Applications" to the Trash. Data: ~/Documents/ReConnect-F1, backups:
+~/Documents/ReConnect-F1-Backup. Logs: ~/Library/Logs/ReConnect-F1-Installer.log and ~/Library/Logs/ReEdit.log
 
 {url}
 Private hobby project, not affiliated with Native Instruments, no warranty. Use at your own risk.
@@ -240,9 +236,18 @@ def plist(app, icon):
     return plistlib.dumps(d, fmt=plistlib.FMT_XML, sort_keys=False)
 
 
+INSTALLER, REEDIT = APPS
+EMBED = "%s/%s/Contents/Resources/" % (NAME, INSTALLER["bundle"])     # dort liegt Re-Edit.app im Installer
+
+
+def prefix(app):
+    """Pfad im ZIP, unter dem das Bundle liegt: der Installer oben, Re-Edit.app in dessen Resources."""
+    return EMBED if app is REEDIT else NAME + "/"
+
+
 def app_entries(app, args, wheels):
-    """[(Pfad im ZIP, Bytes, Modus)] fuer eine App (Pfad ab NAME/)."""
-    c = "%s/%s/Contents/" % (NAME, app["bundle"])
+    """[(Pfad im ZIP, Bytes, Modus)] fuer eine App."""
+    c = "%s%s/Contents/" % (prefix(app), app["bundle"])
     out = []
     icns = bp.icon_icns(app["key"])
     out.append((c + "Info.plist", plist(app, icns), 0o644))
@@ -305,7 +310,7 @@ def add(z, path, data, mode):
 
 def write_dirs(entries):
     """dist_mac/<App>.app als Ordner (auf macOS mit Ausfuehrbar-Bits) und die Texte."""
-    for app in APPS:
+    for app in APPS:                                      # auch eine alte, getrennte Re-Edit.app entfernen
         p = os.path.join(bp.DIST_MAC, app["bundle"])
         if os.path.isdir(p):
             shutil.rmtree(p)
@@ -324,8 +329,10 @@ def verify(zpath):
     with zipfile.ZipFile(zpath) as z:
         names = set(z.namelist())
         items = []
+        tops = {n.split("/")[1] for n in names if n.count("/") > 1}
+        assert tops == {INSTALLER["bundle"], "licenses"}, "nur der Installer gehoert in die ZIP: %s" % tops
         for app in APPS:
-            c = "%s/%s/Contents/" % (NAME, app["bundle"])
+            c = "%s%s/Contents/" % (prefix(app), app["bundle"])
             pl = plistlib.loads(z.read(c + "Info.plist"))
             assert pl["CFBundleExecutable"] == app["exe"], pl
             starter = z.getinfo(c + "MacOS/" + app["exe"])
@@ -375,7 +382,7 @@ def main(argv=None):
         fh.write(text_entries()[0][1])
     if (sys.platform == "darwin" or args.dirs) and not args.no_dirs:
         write_dirs(entries)
-        print("Apps als Ordner:", ", ".join(os.path.join(bp.DIST_MAC, a["bundle"]) for a in APPS))
+        print("App als Ordner:", os.path.join(bp.DIST_MAC, INSTALLER["bundle"]))
     n = verify(ZIP_OUT)
     print("%s: %.1f MB, %d Dateien, geprueft (Starter, plist, Python arm64/x86_64, keine NI-Firmware: %d)"
           % (ZIP_OUT, os.path.getsize(ZIP_OUT) / 1e6, len(entries), n))

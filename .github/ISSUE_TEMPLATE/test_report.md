@@ -27,8 +27,8 @@ Danke fürs Testen! Bitte melde jeden Test, auch einen erfolgreichen.
 
 
 ### What did you do? / Was hast du gemacht?
-<!-- e.g. installed with the Windows setup, wrote with the Mac app, changed the assignment in Re:Edit ...
-     z. B. mit dem Windows-Setup installiert, mit der Mac-App geschrieben, Belegung in Re:Edit geändert ... -->
+<!-- e.g. installed with the Windows installer, wrote with the Mac app, changed the assignment in Re:Edit ...
+     z. B. mit dem Windows-Installer aufgespielt, mit der Mac-App geschrieben, Belegung in Re:Edit geändert ... -->
 
 
 ### What happened? / Was ist passiert?

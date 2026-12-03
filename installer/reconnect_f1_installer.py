@@ -3,8 +3,9 @@ ueber libusb (pyusb, f1/usbio.py) - dieser Weg ist experimentell und am Geraet n
 
   ReConnect-F1-Installer.exe                 Assistent (Fenster)
   ReConnect-F1-Installer.exe --cli           Textmenue
-  ReConnect-F1-Installer.exe --cli check | backup | install | restore [DATEI|werk]
+  ReConnect-F1-Installer.exe --cli check | backup | install | restore [DATEI|werk] | reedit
   Optionen: --lang de|en   --updater PFAD (NIs DeviceUpdater_170_PC.zip)   --backup-dir ORDNER   --no-intro
+            --reedit-dir ORDNER (Re:Edit in diesen Ordner statt in den Programmordner, fuer Tests)
 
 Was er tut:
   1. Die Firmware wird aus NIs eigenem "Device Updater" 1.7.0 gebaut, den du selbst bei Native Instruments
@@ -15,6 +16,8 @@ Was er tut:
      zurueckgespielt (Backup oder NIs Werks-Firmware).
   4. Wiederherstellen: NIs Werks-Firmware (die Update-Kopie wird geloescht, das Werks-Image im F1 wird nie
      beschrieben) oder ein Backup.
+  5. Re:Edit: der Installer bringt den Editor mit und legt ihn beim Installieren mit auf den Rechner
+     (reedit_install.py; "reedit" macht nur diesen Schritt).
 """
 import datetime
 import glob
@@ -681,18 +684,29 @@ class Installer:
 
 
 # --------------------------------------------------------------------------------------------- Start
+def install_reedit(target=None, skip_missing=False):
+    """Re:Edit aus dem Installer auf den Rechner legen (reedit_install.py). skip_missing: im Quellbetrieb still."""
+    import reedit_install
+    if skip_missing and not reedit_install.payload():
+        return True
+    ok, _path, lines = reedit_install.install(LANG, target)
+    for ln in lines:
+        print(ln)
+    return ok
+
+
 def main(argv=None, opener=None, ask=input):
     global LANG
     argv = list(sys.argv[1:] if argv is None else argv)
     lang = (locale.getlocale()[0] or os.environ.get("LANG") or "en").lower()
-    backup_dir, updater, interactive = None, None, False
+    backup_dir, updater, reedit_dir, interactive = None, None, None, False
     intro = opener is None and "--no-intro" not in argv
     if "--no-intro" in argv:
         argv.remove("--no-intro")
     cli = "--cli" in argv or opener is not None
     if "--cli" in argv:
         argv.remove("--cli")
-    for opt in ("--lang", "--backup-dir", "--updater"):
+    for opt in ("--lang", "--backup-dir", "--updater", "--reedit-dir"):
         if opt in argv:
             i = argv.index(opt)
             val = argv[i + 1]
@@ -701,6 +715,8 @@ def main(argv=None, opener=None, ask=input):
                 lang = val
             elif opt == "--backup-dir":
                 backup_dir = val
+            elif opt == "--reedit-dir":
+                reedit_dir = val
             else:
                 updater = val
     LANG = 0 if lang.startswith(("de", "german")) else 1
@@ -712,6 +728,8 @@ def main(argv=None, opener=None, ask=input):
         if reconnect_f1_gui is not None and reconnect_f1_gui.available():
             return reconnect_f1_gui.run(sys.modules[__name__], backup_dir, updater, intro)
     say("title", PRODUCT, VERSION)
+    if argv and argv[0] == "reedit":                # nur Re:Edit einrichten (kein F1, keine NI-Datei noetig)
+        return 0 if install_reedit(reedit_dir) else 1
     if not transport.is_windows() and opener is None:
         say("mac_note")
     ok = False
@@ -731,7 +749,8 @@ def main(argv=None, opener=None, ask=input):
                     elif c == "2":
                         inst.backup()
                     elif c == "3":
-                        inst.install()
+                        if inst.install() is True and opener is None:
+                            install_reedit(reedit_dir, skip_missing=True)
                     elif c == "4":
                         inst.restore()
                     elif c == "5":
@@ -746,6 +765,8 @@ def main(argv=None, opener=None, ask=input):
             ok = True
         elif cmd == "install":
             ok = inst.install()
+            if ok is True and opener is None:
+                install_reedit(reedit_dir, skip_missing=True)
         elif cmd == "restore":
             ok = inst.restore(argv[1] if len(argv) > 1 else None)
         else:

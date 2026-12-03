@@ -1,11 +1,12 @@
 #!/bin/sh
 # Baut das Mac-Disk-Image von Re:Connect F1 (nur auf macOS, braucht hdiutil).
 #
-#   python3 installer/make_mac_app.py      (legt dist_mac/*.app als Ordner an und release/...-Mac.zip)
+#   python3 installer/make_mac_app.py      (legt dist_mac/Re-Connect F1 Installer.app an und release/...-Mac.zip)
 #   sh installer/build_mac_dmg.sh          -> release/F1-ReConnect-<Version>-Mac.dmg
 #
-# Inhalt der DMG: "Re-Connect F1 Installer.app", "Re-Edit.app", Verknuepfung auf /Applications,
-# "LIES MICH - READ ME.txt", LICENSE.txt, THIRD_PARTY_NOTICES.txt. Nicht beglaubigt (beim ersten Start
+# Inhalt der DMG: "Re-Connect F1 Installer.app" (mit dem Editor Re-Edit.app darin, den der Installer nach
+# /Programme legt), Verknuepfung auf /Applications, "LIES MICH - READ ME.txt", LICENSE.txt, THIRD_PARTY_NOTICES.txt,
+# licenses/. Nicht beglaubigt (beim ersten Start
 # Rechtsklick > Oeffnen bzw. Systemeinstellungen > Datenschutz & Sicherheit > Dennoch oeffnen).
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,7 +18,7 @@ if [ "$(uname)" != "Darwin" ]; then
 fi
 
 VER="$(python3 -c 'import sys; sys.path.insert(0, "installer"); import build_programs as b; print(b.VERSION_TAG)')"
-APPS="Re-Connect F1 Installer.app|Re-Edit.app"
+APPS="Re-Connect F1 Installer.app"
 OUT="$ROOT/release/F1-ReConnect-$VER-Mac.dmg"
 
 OLDIFS="$IFS"; IFS="|"

@@ -7,8 +7,8 @@ Z2-Re:Connect-Installers. Für Windows und macOS (Mac experimentell).
 
 | System | So geht es |
 |---|---|
-| Windows | `F1-ReConnect-<Version>-Windows-Setup.exe` aus den Releases ausführen. Installation nur für den eigenen Benutzer, keine Adminrechte. Danach im Startmenü, Ordner **Re-Connect F1**: **Re-Connect F1 Installer** und **Re-Edit**. Deinstallieren über Einstellungen → Apps. NIs Treiber „Traktor Kontrol F1“ muss installiert sein. |
-| macOS | `F1-ReConnect-<Version>-Mac.pkg` öffnen und dem Assistenten folgen (legt beide Apps nach Programme). Oder: `F1-ReConnect-<Version>-Mac.dmg` öffnen, **Re-Connect F1 Installer** und **Re-Edit** nach Programme ziehen. Beim ersten Start Rechtsklick → Öffnen (nicht beglaubigt; ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). Kein Treiber nötig (libusb). Ersatz, falls die DMG fehlt: `…-Mac.zip` mit denselben Apps. |
+| Windows | `F1-ReConnect-<Version>-Windows.exe` aus den Releases starten. Keine Adminrechte, kein eigenes Setup. Beim Installieren legt er den Editor Re:Edit mit auf den Rechner (Startmenü **Re-Connect F1** → **Re-Edit** und Desktop; entfernen über Einstellungen → Apps → „Re:Edit (Re:Connect F1)“). NIs Treiber „Traktor Kontrol F1“ muss installiert sein. |
+| macOS | `F1-ReConnect-<Version>-Mac.dmg` öffnen und **Re-Connect F1 Installer** starten. Beim Installieren legt er **Re-Edit** nach Programme. Beim ersten Start Rechtsklick → Öffnen (nicht beglaubigt; ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). Kein Treiber nötig (libusb). |
 | Aus den Quellen | `python installer/reconnect_f1_installer.py` (Mac/Linux zusätzlich `pip install pyusb libusb-package`) |
 
 **Das Schreiben am Mac ist experimentell und am Gerät noch nicht getestet.** Unter Windows läuft der Zugriff über
@@ -20,6 +20,9 @@ Auch Mac-Nutzer nehmen diese PC-ZIP; sie dient nur als Quelle für die Firmware.
 ## Ablauf
 
 Sprache → Willkommen → Hinweis (muss bestätigt werden) → NI-Firmware → Gerät prüfen → Installieren → Fertig
+
+Beim Installieren wird, wenn „Editor Re:Edit mit installieren“ angehakt ist (Standard), nach der Firmware auch Re:Edit
+eingerichtet; „Fertig“ hat dann den Knopf „Re:Edit öffnen“.
 
 - **NI-Firmware:** sucht NIs Device Updater (`DeviceUpdater*.zip` / `DeviceUpdater.exe`) neben dem Programm, in
   „Downloads“ und auf dem Schreibtisch, oder „Datei wählen …“. Daraus wird die Firmware gebaut und per SHA-256 geprüft.
@@ -45,22 +48,26 @@ Ordner. Backups liegen immer in `Dokumente/ReConnect-F1-Backup`.
 
 | Befehl | Wirkung |
 |---|---|
-| Startmenü bzw. App | Assistent |
+| Installer-Programm bzw. App | Assistent |
 | `python reconnect_f1_installer.py --cli` | Textmenü |
 | `… --cli check` / `backup` / `install` / `restore [DATEI\|werk]` | einzelner Schritt |
-| `--lang de\|en`, `--updater DATEI`, `--backup-dir ORDNER`, `--no-intro` | Optionen |
+| `… --cli reedit` | nur Re:Edit auf den Rechner legen (kein F1 nötig) |
+| `--lang de\|en`, `--updater DATEI`, `--backup-dir ORDNER`, `--reedit-dir ORDNER`, `--no-intro` | Optionen |
 
 ## Für Entwickler
 
 - `reconnect_f1_installer.py`: Klasse `Installer` (die ganze Logik), Texte DE/EN, Textmenü.
 - `reconnect_f1_gui.py`: Oberfläche (tkinter); die Arbeit läuft in einem Thread über `Installer`.
+- `reedit_install.py`: legt den mitgebrachten Editor auf den Rechner (Windows: `%LOCALAPPDATA%\Programs\Re-Connect F1`,
+  Verknüpfungen, Eintrag unter „Installierte Apps“ mit `uninstall.cmd`; macOS: `/Applications`, sonst `~/Applications`).
 - Die fertigen Programme enthalten Python und einen kleinen Starter. Die Projektdateien (`tools/f1dfu`,
   `tools/reedit` mit `ui/` und `vorlagen/`, `tools/f1_patch/aus_ni_firmware.py`, `firmware/reedit_stufe4.patch.json`,
   `installer/*.py`) liegen darin als Daten im selben Aufbau wie im Repository und werden von der Platte geladen.
-- Windows: `build_windows.ps1` baut `ReConnect-F1-Installer.exe` und `ReEdit.exe` (PyInstaller) und daraus mit
-  Inno Setup das Setup.
-- macOS: eigenständige `.app`-Bundles mit python-build-standalone (Apple Silicon + Intel, mit pyusb und
-  libusb-package), auch unter Windows baubar. Die ZIP entsteht lokal, DMG (`build_mac_dmg.sh`) und PKG (`build_mac_pkg.sh`) brauchen macOS (z. B. GitHub Actions).
+- Windows: `build_windows.ps1` baut erst `ReEdit.exe`, dann `ReConnect-F1-Installer.exe` mit `ReEdit.exe` darin
+  (PyInstaller) und legt ihn als `release/F1-ReConnect-<Version>-Windows.exe` ab.
+- macOS: eigenständige `.app` mit python-build-standalone (Apple Silicon + Intel, mit pyusb und libusb-package),
+  `Re-Edit.app` steckt in `Contents/Resources`. Auch unter Windows baubar (ZIP); die DMG (`build_mac_dmg.sh`) braucht
+  macOS (z. B. GitHub Actions).
 - Tests ohne Gerät: `python -I -m unittest discover -s tests` im Projektordner (`tests/test_installer.py` gegen
   den simulierten F1).
 

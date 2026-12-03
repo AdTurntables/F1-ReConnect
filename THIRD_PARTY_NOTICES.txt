@@ -2,11 +2,11 @@ Re:Connect F1 - Third-party components / Fremde Bestandteile
 =============================================================
 
 The source code in this repository is under the MIT License (see LICENSE).
-The finished programs in the releases (Windows setup, Mac apps) also contain the
+The finished programs in the releases (Windows installer, Mac app) also contain the
 following third-party components. Each one stays under its own license.
 
 Der Quellcode in diesem Repository steht unter der MIT-Lizenz (siehe LICENSE).
-Die fertigen Programme in den Releases (Windows-Setup, Mac-Apps) enthalten
+Die fertigen Programme in den Releases (Windows-Installer, Mac-App) enthalten
 zusaetzlich die folgenden fremden Bestandteile. Fuer jeden gilt seine eigene Lizenz.
 
 No firmware from Native Instruments is included anywhere.
@@ -17,7 +17,7 @@ Python
 ------
 Windows and Mac programs. Python Software Foundation License Version 2.
 https://www.python.org/  -  https://docs.python.org/3/license.html
-Full text: licenses/Python-LICENSE.txt (Windows) or inside each Mac app
+Full text: licenses/Python-LICENSE.txt (Windows, next to Re:Edit) or inside each Mac app
 (Contents/Resources/python-*/lib/python3.12/LICENSE.txt).
 Python brings further libraries with their own licenses:
   - libffi (MIT)                     https://github.com/libffi/libffi/blob/master/LICENSE
@@ -58,13 +58,6 @@ Windows programs (ReConnect-F1-Installer.exe, ReEdit.exe). GNU General Public
 License version 2 with the PyInstaller bootloader exception, which allows
 distributing programs built with it under any license.
 https://pyinstaller.org/  -  https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt
-
-Inno Setup
-----------
-Only the Windows setup program (F1-ReConnect-...-Windows-Setup.exe), not the
-installed programs. Inno Setup License.
-https://jrsoftware.org/isinfo.php  -  https://jrsoftware.org/files/is/license.txt
-
 
 Trademarks / Marken
 -------------------

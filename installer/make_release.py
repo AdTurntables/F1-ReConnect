@@ -5,10 +5,10 @@
                                                     GitHub Actions) nach release/
 
 Erwartet werden (vorher bauen):
-  F1-ReConnect-<Version>-Windows-Setup.exe   installer/build_windows.ps1 (braucht Inno Setup 6)
+  F1-ReConnect-<Version>-Windows.exe         installer/build_windows.ps1 (der Installer, mit Re:Edit darin)
   F1-ReConnect-<Version>-Mac.dmg             installer/build_mac_dmg.sh (nur auf macOS)
-  F1-ReConnect-<Version>-Mac.pkg             installer/build_mac_pkg.sh (nur auf macOS)
-  F1-ReConnect-<Version>-Mac.zip             installer/make_mac_app.py (auch unter Windows)
+  F1-ReConnect-<Version>-Mac.zip             installer/make_mac_app.py (auch unter Windows; gleicher Inhalt wie die
+                                             DMG, nicht im Release)
 Fehlende Dateien werden gemeldet, aber nicht verlangt (lokal unter Windows entsteht keine DMG).
 SHA256SUMS.txt hat das uebliche Format ("<sha256>  <datei>", pruefbar mit  shasum -a 256 -c  bzw.
 sha256sum -c; die Kommentarzeilen darunter mit den Groessen erzeugen dabei hoechstens eine Warnung).
@@ -26,7 +26,7 @@ sys.path.insert(0, HERE)
 import build_programs as bp  # noqa: E402
 
 PREFIX = "F1-ReConnect-%s" % bp.VERSION_TAG
-EXPECTED = [PREFIX + "-Windows-Setup.exe", PREFIX + "-Mac.dmg", PREFIX + "-Mac.zip", PREFIX + "-Mac.pkg"]
+EXPECTED = [PREFIX + "-Windows.exe", PREFIX + "-Mac.dmg", PREFIX + "-Mac.zip"]
 SUMS = "SHA256SUMS.txt"
 
 
@@ -57,7 +57,7 @@ def check_zip(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Release-Dateien sammeln und Pruefsummen schreiben")
     ap.add_argument("--from", dest="sources", action="append", default=[], help="Ordner mit gebauten Dateien")
-    ap.add_argument("--require", action="append", default=[], choices=["windows", "dmg", "zip", "pkg"],
+    ap.add_argument("--require", action="append", default=[], choices=["windows", "dmg", "zip"],
                     help="diese Datei muss vorhanden sein (sonst Fehler)")
     args = ap.parse_args(argv)
     os.makedirs(bp.RELEASE, exist_ok=True)
@@ -83,7 +83,7 @@ def main(argv=None):
     print("geschrieben:", os.path.join(bp.RELEASE, SUMS))
     for name in missing:
         print("fehlt (nicht gebaut):", name)
-    need = {"windows": EXPECTED[0], "dmg": EXPECTED[1], "zip": EXPECTED[2], "pkg": EXPECTED[3]}
+    need = {"windows": EXPECTED[0], "dmg": EXPECTED[1], "zip": EXPECTED[2]}
     lack = [need[r] for r in args.require if need[r] in missing]
     if lack:
         raise SystemExit("Pflichtdateien fehlen: " + ", ".join(lack))

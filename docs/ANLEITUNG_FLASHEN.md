@@ -21,17 +21,15 @@ eigenen Treiber `kf1usb` (kein Treibertausch, keine Adminrechte). Am Mac geht es
 
 ## 3. Der einfache Weg: Installer
 
-Windows: `F1-ReConnect-<Version>-Windows-Setup.exe` aus den Releases installieren, dann Startmenü →
-**Re:Connect F1 Installer**. Mac: aus der DMG (bzw. ZIP) **Re-Connect F1 Installer** nach Programme ziehen und starten
-(Abschnitt 9). Aus den Quellen: `python installer/reconnect_f1_installer.py`. Er führt durch alle Schritte, macht vor jedem Schreiben ein Backup
+Windows: `F1-ReConnect-<Version>-Windows.exe` aus den Releases starten. Mac: die DMG öffnen und
+**Re-Connect F1 Installer** starten (Abschnitt 9). Beide legen beim Installieren auch Re:Edit mit auf den Rechner. Aus den Quellen: `python installer/reconnect_f1_installer.py`. Er führt durch alle Schritte, macht vor jedem Schreiben ein Backup
 (`Dokumente\ReConnect-F1-Backup`), liest nach dem Schreiben zur Kontrolle zurück und spielt bei einer Abweichung
 automatisch den vorherigen Stand zurück. „Wiederherstellen …“ aktiviert NIs Werks-Firmware oder schreibt ein Backup.
 
 ## 4. Mit Re:Edit schreiben
 
 Re:Edit („In den F1 schreiben“) nimmt den Weg aus Abschnitt 5 automatisch: Datei prüfen → Update-Modus →
-schreiben → Neustart → Kontroll-Upload mit Vergleich → Neustart. Re:Edit ist im Windows-Setup und in der Mac-DMG
-enthalten. Voraussetzung ist die Basis-Firmware aus NIs Device Updater (aus den Quellen: einmal
+schreiben → Neustart → Kontroll-Upload mit Vergleich → Neustart. Re:Edit richtet der Installer mit ein. Voraussetzung ist die Basis-Firmware aus NIs Device Updater (aus den Quellen: einmal
 `python tools/f1_patch/aus_ni_firmware.py <Device-Updater-Datei>`).
 
 ## 5. Von Hand mit f1dfu
@@ -102,9 +100,8 @@ ohne Treiber als USB-MIDI-Gerät.
   denselben Prüfungen wie unter Windows (bekannte Images, Schreibfreigabe, Kontroll-Upload, Rückweg).
 - Firmware-Quelle: NIs Device Updater 1.7.0 **für PC** (`DeviceUpdater_170_PC.zip`) in „Downloads“. Die PC-ZIP dient
   nur als Quelle für die Firmware und wird am Mac nicht ausgeführt.
-- Programme: `F1-ReConnect-<Version>-Mac.dmg` öffnen, **Re-Connect F1 Installer** und **Re-Edit** nach Programme
-  ziehen. Die Apps sind nicht beglaubigt: beim ersten Start Rechtsklick → Öffnen. Falls die DMG fehlt:
-  `…-Mac.zip` mit denselben Apps.
+- Programm: `F1-ReConnect-<Version>-Mac.dmg` öffnen und **Re-Connect F1 Installer** starten; er legt beim
+  Installieren **Re-Edit** nach Programme. Nicht beglaubigt: beim ersten Start Rechtsklick → Öffnen.
 - Backups: `~/Documents/ReConnect-F1-Backup`. Erzeugte Firmware und der Stand von Re:Edit: `~/Documents/ReConnect-F1`.
 - F1 direkt am Mac anschließen (kein Hub), Traktor und Controller Editor beenden. **USB während des Schreibens nie
   trennen.**
