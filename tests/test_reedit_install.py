@@ -92,10 +92,41 @@ class ReEditInstallTest(unittest.TestCase):
         text = ri._uninstall_cmd(r"C:\U\AppData\Local\Programs\Re-Connect F1", r"C:\U\Start Menu\Re-Connect F1",
                                  r"C:\U\Desktop")
         self.assertIn("\r\n", text)
-        self.assertIn(r'del /q "C:\U\Desktop\Re-Edit.lnk"', text)
+        self.assertIn('del /q "%s"' % os.path.join(r"C:\U\Desktop", "Re-Edit.lnk"), text)
         self.assertIn(r'rmdir /s /q "C:\U\AppData\Local\Programs\Re-Connect F1"', text)
         self.assertIn(ri.UNINSTALL_KEY, text)
         self.assertNotIn("Documents", text)                             # Daten bleiben
+
+    def test_uninstall_script_special_characters(self):
+        """& und % im Benutzernamen: Pfade bleiben in Anfuehrungszeichen, % verdoppelt, keine verschachtelten Quotes."""
+        app = r"C:\Users\Tom & Jerry 100%\AppData\Local\Programs\Re-Connect F1"
+        text = ri._uninstall_cmd(app, r"C:\M", r"C:\D")
+        last = [ln for ln in text.splitlines() if ln.startswith("start ")][0]
+        self.assertEqual(last, 'start "" /b cmd /c ping -n 3 127.0.0.1 ^>nul ^& rmdir /s /q "%s"'
+                         % app.replace("%", "%%"))
+
+    def test_mac_swap_keeps_old_app_on_error(self):
+        dst = os.path.join(self.tmp, ri.MAC_APP)
+        tmp = dst + ".neu"
+        for d, tag in ((dst, "alt"), (tmp, "neu")):
+            os.makedirs(d)
+            with open(os.path.join(d, "tag"), "w") as fh:
+                fh.write(tag)
+        real = os.rename
+
+        def rename(a, b):
+            if a == tmp:
+                raise OSError("kein Recht")
+            return real(a, b)
+        with mock.patch.object(ri.os, "rename", side_effect=rename):
+            with self.assertRaises(OSError):
+                ri._swap(tmp, dst)
+        with open(os.path.join(dst, "tag")) as fh:
+            self.assertEqual(fh.read(), "alt")                        # alte App wieder an ihrem Platz
+        ri._swap(tmp, dst)
+        with open(os.path.join(dst, "tag")) as fh:
+            self.assertEqual(fh.read(), "neu")
+        self.assertFalse(os.path.exists(dst + ".alt"))
 
     def test_cli_reedit_command(self):
         """--cli reedit braucht weder F1 noch NI-Datei."""

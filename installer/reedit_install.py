@@ -92,14 +92,15 @@ PS_LINK = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:F1_LN
 def _shortcut(lnk, target):
     env = dict(os.environ, F1_LNK=lnk, F1_TGT=target, F1_WD=os.path.dirname(target))
     r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                        "-Command", PS_LINK], env=env, capture_output=True, text=True, timeout=60,
-                       creationflags=NO_WINDOW)
+                        "-Command", PS_LINK], env=env, capture_output=True, text=True, encoding="oem",
+                       errors="replace", timeout=60, creationflags=NO_WINDOW)     # PowerShell 5.1: OEM-Codepage
     if r.returncode != 0 or not os.path.isfile(lnk):
         raise OSError((r.stderr or r.stdout or "PowerShell %d" % r.returncode).strip()[:300])
 
 
 def _uninstall_cmd(app_dir, menu_dir, desktop):
-    q = lambda p: '"%s"' % p                                                     # noqa: E731
+    # Pfade immer in Anfuehrungszeichen (schuetzt & | ^ im Benutzernamen), % verdoppelt (wird sonst auch dort ersetzt)
+    q = lambda p: '"%s"' % p.replace("%", "%%")                                  # noqa: E731
     return "\r\n".join([
         "@echo off",
         "chcp 65001 >nul",
@@ -111,7 +112,8 @@ def _uninstall_cmd(app_dir, menu_dir, desktop):
         "reg delete \"HKCU\\%s\" /f >nul 2>&1" % UNINSTALL_KEY,
         "cd /d \"%TEMP%\"",
         # eigener Ordner erst nach dem Ende dieser Datei (ping statt timeout: laeuft auch ohne Konsole)
-        "start \"\" /b cmd /c \"ping -n 3 127.0.0.1 >nul & rmdir /s /q %s\"" % q(app_dir),
+        # (^> und ^& gehoeren zum zweiten cmd; keine verschachtelten Anfuehrungszeichen um den Pfad)
+        "start \"\" /b cmd /c ping -n 3 127.0.0.1 ^>nul ^& rmdir /s /q %s" % q(app_dir),
         "",
     ])
 
@@ -153,10 +155,40 @@ def _copy_licenses(res, dst):
             shutil.copyfile(os.path.join(lic, name), os.path.join(out, name))
 
 
+# Fruehere Testfassung mit eigenem Setup (Inno Setup, gleicher Ordner und Startmenue-Ordner): wird vorher still
+# entfernt, damit nichts doppelt ist und ihre Deinstallation spaeter nicht das neue Re:Edit loescht.
+OLD_SETUP_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{E28C5713-48F8-4BF7-81E8-E6C9BB392B7D}_is1"
+
+
+def remove_old_setup(app_dir, wait=60.0):
+    """Altes Setup deinstallieren, falls vorhanden. Rueckgabe True, wenn eins gefunden wurde."""
+    import time
+    import winreg
+    unins = None
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, OLD_SETUP_KEY) as k:
+            unins = winreg.QueryValueEx(k, "UninstallString")[0].strip().strip('"')
+    except OSError:
+        cand = os.path.join(app_dir, "unins000.exe")
+        unins = cand if os.path.isfile(cand) else None
+    if not unins or not os.path.isfile(unins):
+        return False
+    subprocess.run([unins, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=120, creationflags=NO_WINDOW)
+    end = time.time() + wait                     # Inno startet eine Kopie im Temp-Ordner und kehrt sofort zurueck
+    while time.time() < end and os.path.exists(unins):
+        time.sleep(0.5)
+    return True
+
+
 def install_windows(src, res, lang, app_dir=None, shortcuts=True):
     own = app_dir is None
     std_dir, menu_dir, desktop = win_dirs()
     app_dir = app_dir or std_dir
+    if own:
+        try:
+            remove_old_setup(app_dir)
+        except (OSError, subprocess.SubprocessError):
+            pass
     os.makedirs(app_dir, exist_ok=True)
     exe = os.path.join(app_dir, EXE)
     tmp = exe + ".new"
@@ -181,38 +213,60 @@ def install_windows(src, res, lang, app_dir=None, shortcuts=True):
             _shortcut(os.path.join(menu_dir, LINK), exe)
             _shortcut(os.path.join(desktop, LINK), exe)
             lines.append(_t("links", lang))
-        except (OSError, subprocess.SubprocessError) as e:
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
             lines.append(_t("nolinks", lang, e, app_dir))
     return exe, lines
 
 
 # --------------------------------------------------------------------------------------------- macOS
-def mac_target_dir():
-    for d in ("/Applications", os.path.join(os.path.expanduser("~"), "Applications")):
-        try:
-            os.makedirs(d, exist_ok=True)
-        except OSError:
-            continue
-        if os.access(d, os.W_OK):
-            return d
-    raise OSError("/Applications")
+MAC_DIRS = ("/Applications", os.path.join(os.path.expanduser("~"), "Applications"))
 
 
-def install_mac(src, lang, app_dir=None):
-    app_dir = app_dir or mac_target_dir()
+def _swap(tmp, dst):
+    """Neue App an ihren Platz; die alte erst beiseite, bei einem Fehler zurueck (nie ohne App zuruecklassen)."""
+    old = dst + ".alt"
+    if os.path.exists(old):
+        shutil.rmtree(old, ignore_errors=True)
+    if os.path.exists(dst):
+        os.rename(dst, old)                     # scheitert ohne Schaden, wenn die alte App nicht uns gehoert
+    try:
+        os.rename(tmp, dst)
+    except OSError:
+        if os.path.exists(old):
+            os.rename(old, dst)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def _install_mac_into(src, app_dir):
     os.makedirs(app_dir, exist_ok=True)
     dst = os.path.join(app_dir, MAC_APP)
     tmp = dst + ".neu"
     if os.path.exists(tmp):
         shutil.rmtree(tmp)
-    subprocess.run(["ditto", src, tmp], check=True, timeout=300)
-    # Der Installer selbst wurde schon geoeffnet und bestaetigt; die mitgebrachte Re-Edit.app soll nicht ein zweites
-    # Mal als "aus dem Internet geladen" gesperrt werden.
-    subprocess.run(["xattr", "-dr", "com.apple.quarantine", tmp], capture_output=True, timeout=120)
-    if os.path.exists(dst):
-        shutil.rmtree(dst)
-    os.rename(tmp, dst)
-    return dst, [_t("ok", lang, dst)]
+    try:
+        subprocess.run(["ditto", src, tmp], check=True, timeout=300)
+        # Der Installer selbst wurde schon geoeffnet und bestaetigt; die mitgebrachte Re-Edit.app soll nicht ein
+        # zweites Mal als "aus dem Internet geladen" gesperrt werden.
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", tmp], capture_output=True, timeout=120)
+        _swap(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            shutil.rmtree(tmp, ignore_errors=True)
+    return dst
+
+
+def install_mac(src, lang, app_dir=None):
+    """Nach /Applications; geht das nicht (kein Schreibrecht, alte App eines anderen Benutzers): ~/Applications."""
+    err = None
+    for d in ([app_dir] if app_dir else MAC_DIRS):
+        try:
+            dst = _install_mac_into(src, d)
+        except (OSError, subprocess.SubprocessError) as e:
+            err = e
+            continue
+        return dst, [_t("ok", lang, dst)]
+    raise err
 
 
 # --------------------------------------------------------------------------------------------- gemeinsam

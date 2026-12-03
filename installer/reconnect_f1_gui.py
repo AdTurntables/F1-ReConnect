@@ -177,6 +177,15 @@ def platform_texts(platform=None):
 platform_texts()
 
 
+def reedit_available():
+    """Bringt dieses Installer-Programm Re:Edit mit (reedit_install.py)? Aus den Quellen bzw. unter Linux: nein."""
+    try:
+        import reedit_install
+        return sys.platform in ("win32", "darwin") and reedit_install.payload() is not None
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def dpi_aware():
     """Windows: scharfe Schrift bei Skalierung > 100 %."""
     if sys.platform == "win32":
@@ -254,7 +263,9 @@ class App:
             pass
         st.configure("R.Horizontal.TProgressbar", troughcolor=PANEL2, background=ACC, bordercolor=LINE,
                      lightcolor=ACC, darkcolor=ACC, thickness=14)
-        self.want_reedit = tk.BooleanVar(master=self.root, value=True)
+        self.reedit_avail = reedit_available()      # nur, wenn der Installer Re:Edit mitbringt (Windows/macOS)
+        self.want_reedit = tk.BooleanVar(master=self.root, value=self.reedit_avail)
+        self.reedit_offered = False                 # Haken auf der Seite "Installieren" gesehen?
         self.reedit = None                          # (ok, Pfad, Zeilen) nach dem Einrichten von Re:Edit
         self.inst = zi.Installer(opener=opener or zi.device_opener, backup_dir=backup_dir, ask=make_ask(zi, self))
         if updater:
@@ -634,8 +645,10 @@ class App:
         row.pack(anchor="w", pady=6)
         self.b_inst = self.button(row, self.g("inst_go"), self.run_install, primary=True)
         self.b_inst.pack(side="left")
-        tk.Checkbutton(self.body, text=self.g("reedit_opt"), variable=self.want_reedit, font=self.F(10), bg=BG, fg=TEXT,
-                       activebackground=BG, selectcolor=PANEL, anchor="w").pack(fill="x", pady=(4, 0))
+        if self.reedit_avail:
+            tk.Checkbutton(self.body, text=self.g("reedit_opt"), variable=self.want_reedit, font=self.F(10), bg=BG,
+                           fg=TEXT, activebackground=BG, selectcolor=PANEL, anchor="w").pack(fill="x", pady=(4, 0))
+            self.reedit_offered = True
         self.logbox(8)
         self.next_on("disabled")
 
@@ -655,7 +668,7 @@ class App:
                 self.res.configure(text=self.g("inst_ok"), fg=OK)
                 self.kind = "ziel"
                 self.next_on("normal")
-                if self.want_reedit.get():
+                if self.reedit_avail and self.want_reedit.get():
                     self.install_reedit()
             else:
                 self.res.configure(text=self.g("inst_bad"), fg=BAD)
@@ -665,21 +678,24 @@ class App:
     def p6(self):
         self.h1(self.g("done_title"))
         self.text(self.body, self.g("done_body") % self.zi.PRODUCT, 11)
+        self.next_on("disabled")
+        if not self.reedit_avail:
+            return
         tk.Frame(self.body, bg=BG, height=16).pack()
         self.reedit_state = self.text(self.body, "", 10)
         row = tk.Frame(self.body, bg=BG)
         row.pack(anchor="w", pady=10)
         self.b_reedit = self.button(row, self.g("reedit_open"), self.open_reedit, primary=True)
         self.b_reedit.pack(side="left")
-        self.next_on("disabled")
-        if self.reedit is None and self.want_reedit.get():
+        # automatisch nur, wenn der Haken zu sehen war (sonst, z. B. Firmware schon drauf: Knopf "Re:Edit installieren")
+        if self.reedit is None and self.reedit_offered and self.want_reedit.get():
             self.install_reedit()
         else:
             self._show_reedit()
 
     # ------------------------------------------------------------------ Re:Edit auf den Rechner
     def install_reedit(self):
-        if self.busy:
+        if self.busy or not self.reedit_avail:
             return
         import reedit_install
         if hasattr(self, "reedit_state") and self.reedit_state.winfo_exists():
@@ -701,7 +717,7 @@ class App:
         self.work(run, done)
 
     def _show_reedit(self):
-        if self.page != 6 or not hasattr(self, "reedit_state") or not self.reedit_state.winfo_exists():
+        if self.page != 6 or not hasattr(self, "b_reedit") or not self.b_reedit.winfo_exists():
             return
         r = self.reedit
         if r is None:
