@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re:Edit – Traktor Kontrol F1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='4' fill='%23222'/%3E%3Crect x='7' y='14' width='8' height='7' rx='1.5' fill='%23ff7a1a'/%3E%3Crect x='17' y='14' width='8' height='7' rx='1.5' fill='%2339c6ff'/%3E%3Crect x='7' y='23' width='8' height='6' rx='1.5' fill='%23ff4fb0'/%3E%3Crect x='17' y='23' width='8' height='6' rx='1.5' fill='%233ddc84'/%3E%3Ccircle cx='10' cy='7' r='3' fill='%23ccc'/%3E%3Ccircle cx='22' cy='7' r='3' fill='%23ccc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo">Re<b>:</b>Edit</span>
+    <span class="sub" id="subtitle">Traktor Kontrol F1 · Firmware Stufe 4</span>
+  </div>
+  <div class="seg" id="modeSeg" role="tablist" aria-label="Einstellungsebene">
+    <button data-mode="einfach" class="on">Einfach</button>
+    <button data-mode="experte">Experte</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn midi-btn" id="midiChip" title="F1 per MIDI verbinden: Tasten am Gerät leuchten im Bild mit, das Tastenlicht am F1 funktioniert">
+      <span class="dot"></span><span id="midiTxt">F1 verbinden</span></button>
+    <button class="btn ghost" id="btnOpen" title="Belegung (.reedit.json) oder Firmware (.bin) öffnen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Öffnen</button>
+    <button class="btn ghost hidden" id="btnRead" title="Belegung direkt aus dem angeschlossenen F1 lesen (nur lesen)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v6m0 0-3-3m3 3 3-3"/></svg>Vom F1 lesen</button>
+    <button class="btn ghost" id="btnSave" title="Belegung als .reedit.json speichern">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg>Speichern</button>
+    <button class="btn" id="btnImage" title="Firmware-Datei mit dieser Belegung erzeugen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Firmware-Datei</button>
+    <button class="btn primary" id="btnFlash" title="Belegung in den F1 schreiben">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>In den F1 schreiben</button>
+  </div>
+  <input type="file" id="fileIn" accept=".json,.bin,application/json" class="hidden">
+</header>
+
+<main>
+  <section class="stage" id="stage">
+    <div class="stage-bar">
+      <span class="lbl">Ebene</span>
+      <div class="seg small" id="layerSeg">
+        <button data-layer="0" class="on">Normal</button>
+        <button data-layer="1">Mit SHIFT</button>
+      </div>
+      <span class="lbl hidden" id="bankLbl">Pad-Bank</span>
+      <div class="seg small hidden" id="bankSeg" title="Bank 1–4 der Pads (am F1: SHIFT halten + Encoder drehen)">
+        <button data-bank="0" class="on">1</button><button data-bank="1">2</button><button data-bank="2">3</button><button data-bank="3">4</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="showMap" checked><span class="sw"></span>Belegung zeigen</label>
+      <label class="toggle"><input type="checkbox" id="showLed" checked><span class="sw"></span>Licht-Vorschau</label>
+    </div>
+    <div class="device-wrap"><svg id="device" viewBox="-4 -4 128 302" role="img" aria-label="Traktor Kontrol F1"></svg></div>
+    <div class="stage-hint" id="stageHint">Element anklicken, um es zu belegen.</div>
+  </section>
+
+  <aside>
+    <div class="insp" id="insp"></div>
+    <div class="monitor collapsed" id="monitor">
+      <div class="mh">
+        <strong style="color:var(--text)">Live-Test</strong>
+        <span id="monTxt">F1 anschließen und MIDI verbinden: Tasten am Gerät leuchten hier mit.</span>
+        <button class="btn ghost" id="btnMidi" style="padding:3px 9px">Verbinden</button>
+        <button class="btn ghost" id="btnMon" style="padding:3px 9px">Protokoll</button>
+      </div>
+      <div class="mlog" id="mlog"></div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlgFlash">
+  <div class="dlg-h"><h2>In den F1 schreiben</h2></div>
+  <div class="dlg-b" id="flashBody"></div>
+  <div class="dlg-f" id="flashFoot"></div>
+</dialog>
+
+<dialog id="dlgConfirm">
+  <div class="dlg-h"><h2 id="cfTitle"></h2></div>
+  <div class="dlg-b" id="cfBody"></div>
+  <div class="dlg-f"><button class="btn ghost" id="cfNo">Abbrechen</button><button class="btn primary" id="cfYes">OK</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

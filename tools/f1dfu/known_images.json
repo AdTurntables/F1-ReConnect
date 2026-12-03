@@ -1,0 +1,30 @@
+{
+  "hinweis": "Whitelist fuer f1dfu.py download. SHA-256 der ROHEN Datei in voller xflash-Form (0xBE00 = 48640 Byte). Pflege: Umbau-Agent/Leiter, nur gepruefte Baeue eintragen (rolle stufe1/stufe2/...). Das Original steht zusaetzlich fest im Code (f1/known.py).",
+  "images": [
+    {
+      "sha256": "210017e6d1879533612be6b2e950a8a106e8eee1fb3045f48c07cf8190358953",
+      "name": "NI-Original FW 0x000B (volle xflash-Ausgabe 0xBE00)",
+      "rolle": "original",
+      "quelle": "work/speicher_bau/f1_rebuilt_v0.bin = reference/f1_fw_000B_DeviceUpdater170_raw.bin (48516 B) + 124 Null-Byte"
+    },
+    {
+      "sha256": "010a43d0e84004198a774ea6bb5c55aeb03e9be67ea1cff6565db5e86df6c60b",
+      "name": "F1 Stufe 1: MIDI-Deskriptor, kein Datenweg",
+      "rolle": "stufe1",
+      "quelle": "tools/f1_patch/f1_stage1.py -> work/stage1/f1_stage1_raw.bin (gepruefte Fassung 2026-11-22, F6/F7)"
+    },
+    {
+      "sha256": "a491d4e79ef34c88c9e00d6416113fa5583f25455d0abb5518dfc009ba14b08e",
+      "name": "F1 Stufe 2/3: Regler/Tasten -> MIDI, MIDI -> LEDs (Gate statt Thread)",
+      "rolle": "stufe2",
+      "quelle": "tools/f1_patch/stage2/build_all.py -> work/stage2/f1_stage2_raw.bin (gepruefte Fassung 2026-11-22)"
+    },
+    {
+      "sha256": "e8739d57a9d171d55f6e28bb5553abf7598208bef18ccd26d3896f39385194c9",
+      "name": "F1 Stufe 4 (Re:Edit-Basis, Tabellenformat 2 mit Pad-Baenken, Startanimation als eigener Blob): frei belegbar, SHIFT-Ebene, Umschalter, lokale LEDs; Standardbelegung = Stufe 2/3",
+      "rolle": "stufe4",
+      "quelle": "tools/f1_patch/stage4/build_all.py -> work/stage4/f1_stage4_raw.bin (offline gepruefte Fassung 2026-12-02; Vorgaenger 7c94bf6a am Geraet)",
+      "datei": "work/stage4/f1_stage4_raw.bin"
+    }
+  ]
+}

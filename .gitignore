@@ -1,0 +1,22 @@
+# Erzeugte Firmware, Backups und Zwischendateien (enthalten NI-Code bzw. persoenliche Staende)
+work/
+*.bin
+*.f1backup
+*.f1backup.txt
+
+# Gebaute Programme
+installer/dist/
+installer/build/
+ReEdit.exe
+ReEdit.app/
+dist/
+build/
+*.spec
+
+# NIs Dateien nie einchecken
+DeviceUpdater*
+*.zip
+
+# Python
+__pycache__/
+*.pyc

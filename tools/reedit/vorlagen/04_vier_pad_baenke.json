@@ -1,0 +1,1883 @@
+{
+ "format": 1,
+ "name": "4 Pad-Baenke",
+ "shift_umschalter": true,
+ "lokale_leds": true,
+ "pad_baenke": true,
+ "anzeige": {
+  "kanal": 1,
+  "cc": 100
+ },
+ "roh_led_kanal": 2,
+ "dump": {
+  "kanal": 16,
+  "cc": 127
+ },
+ "tasten": {
+  "pad1": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 36,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 36,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad2": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 37,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 37,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad3": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 38,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 38,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad4": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 39,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 39,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad5": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 40,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 40,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad6": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 41,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 41,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad7": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 42,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 42,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad8": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 43,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 43,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad9": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 44,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 44,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad10": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 45,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 45,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad11": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 46,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 46,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad12": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 47,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 47,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad13": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 48,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 48,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad14": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 49,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 49,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad15": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 50,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 50,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "pad16": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 51,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 51,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 26,
+   "led_an": 122
+  },
+  "shift": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 52,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 52,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 8,
+   "led_an": 127
+  },
+  "reverse": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 53,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 53,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "type": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 54,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 54,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "size": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 55,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 55,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "browse": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 56,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 56,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "enc_push": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 57,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 57,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "stop1": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 60,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 60,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "stop2": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 61,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 61,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "stop3": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 62,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 62,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "stop4": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 63,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 63,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "sync": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 64,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 64,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "quant": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 65,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 65,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  },
+  "capture": {
+   "ebene": [
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 66,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    },
+    {
+     "typ": "note",
+     "kanal": 1,
+     "nummer": 66,
+     "an": 127,
+     "aus": 0,
+     "umschalter": false
+    }
+   ],
+   "led_aus": 0,
+   "led_an": 127
+  }
+ },
+ "regler": {
+  "knob1": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 20,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 20,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "knob2": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 21,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 21,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "knob3": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 22,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 22,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "knob4": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 23,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 23,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "fader1": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 24,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 24,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "fader2": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 25,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 25,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "fader3": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 26,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 26,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  },
+  "fader4": {
+   "ebene": [
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 27,
+     "min": 0,
+     "max": 127
+    },
+    {
+     "typ": "cc",
+     "kanal": 1,
+     "nummer": 27,
+     "min": 0,
+     "max": 127
+    }
+   ]
+  }
+ },
+ "encoder": {
+  "ebene": [
+   {
+    "typ": "cc",
+    "kanal": 1,
+    "nummer": 16,
+    "modus": "relativ"
+   },
+   {
+    "typ": "cc",
+    "kanal": 1,
+    "nummer": 16,
+    "modus": "relativ"
+   }
+  ]
+ },
+ "baenke": [
+  {
+   "pad1": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad2": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad3": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad4": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad5": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad6": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad7": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad8": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad9": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad10": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad11": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad12": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad13": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad14": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad15": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   },
+   "pad16": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 2,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 22,
+    "led_an": 118
+   }
+  },
+  {
+   "pad1": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad2": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad3": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad4": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad5": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad6": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad7": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad8": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad9": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad10": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad11": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad12": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad13": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad14": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad15": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   },
+   "pad16": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 3,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 18,
+    "led_an": 114
+   }
+  },
+  {
+   "pad1": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 36,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad2": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 37,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad3": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 38,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad4": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 39,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad5": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 40,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad6": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 41,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad7": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 42,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad8": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 43,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad9": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 44,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad10": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 45,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad11": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 46,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad12": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 47,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad13": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 48,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad14": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 49,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad15": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 50,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   },
+   "pad16": {
+    "ebene": [
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     },
+     {
+      "typ": "note",
+      "kanal": 4,
+      "nummer": 51,
+      "an": 127,
+      "aus": 0,
+      "umschalter": false
+     }
+    ],
+    "led_aus": 29,
+    "led_an": 125
+   }
+  }
+ ],
+ "beschreibung": "SHIFT halten + Encoder drehen waehlt Bank 1-4 (Anzeige b1-b4). Pads Noten 36-51, Bank n auf MIDI-Kanal n; jede Bank eigene Farbe (blau, gruen, orange, magenta). Tasten leuchten selbst."
+}

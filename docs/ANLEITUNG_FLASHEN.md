@@ -1,0 +1,91 @@
+# Re:Connect F1 – Flashen, Kontrolle und Rückweg
+
+Gilt für den Traktor Kontrol F1 (MK1) mit NI-Firmware 0x000B. Geschrieben wird nur unter **Windows**, über NIs
+eigenen Treiber `kf1usb` (kein Treibertausch, keine Adminrechte).
+
+## 1. Voraussetzungen
+
+1. Windows 10/11 mit dem Treiber „Traktor Kontrol F1“ von Native Instruments.
+2. Python 3.9 oder neuer (nur für den Weg ohne Installer).
+3. NIs „Device Updater“ (z. B. `DeviceUpdater_170_PC.zip`) von native-instruments.com. Daraus entsteht die
+   Firmware; dieses Projekt enthält keinen NI-Code.
+4. USB-Kabel direkt am Rechner (kein Hub). Traktor und Controller Editor sind geschlossen.
+
+## 2. Wie der F1 seine Firmware speichert
+
+- Im Flash liegen das **Werks-Image** (von NI, wird hier nie beschrieben) und eine **Update-Kopie**.
+- Beim Start läuft die Update-Kopie, falls sie gültig ist, sonst das Werks-Image.
+- Schreiben (DFU-Download) ersetzt nur die Update-Kopie. Lesen (DFU-Upload) liest nur die Update-Kopie.
+- `revert` löscht die Update-Kopie: Danach läuft wieder NIs Werks-Firmware. Das ist der sichere Rückweg.
+
+## 3. Der einfache Weg: Installer
+
+`installer/dist/ReConnect-F1-Installer.exe` (bauen: `installer/build_windows.ps1`) oder
+`python installer/reconnect_f1_installer.py`. Er führt durch alle Schritte, macht vor jedem Schreiben ein Backup
+(`Dokumente\ReConnect-F1-Backup`), liest nach dem Schreiben zur Kontrolle zurück und spielt bei einer Abweichung
+automatisch den vorherigen Stand zurück. „Wiederherstellen …“ aktiviert NIs Werks-Firmware oder schreibt ein Backup.
+
+## 4. Mit Re:Edit schreiben
+
+Re:Edit („In den F1 schreiben“) nimmt den Weg aus Abschnitt 5 automatisch: Datei prüfen → Update-Modus →
+schreiben → Neustart → Kontroll-Upload mit Vergleich → Neustart. Voraussetzung: einmal
+`python tools/f1_patch/aus_ni_firmware.py <Device-Updater-Datei>` ausgeführt.
+
+## 5. Von Hand mit f1dfu
+
+Alle Befehle im Projektordner, PowerShell:
+
+```powershell
+python -I tools/f1dfu/f1dfu.py diag
+python -I tools/f1dfu/f1dfu.py enter
+python -I tools/f1dfu/f1dfu.py diag
+python -I tools/f1dfu/f1dfu.py upload work/backup_vorher.bin
+python -I tools/f1dfu/f1dfu.py download work/stage4/f1_stage4_raw.bin --schreiben-freigegeben
+python -I tools/f1dfu/f1dfu.py exit
+python -I tools/f1dfu/f1dfu.py diag
+python -I tools/f1dfu/f1dfu.py upload work/kontrolle.bin
+python -I tools/f1dfu/f1dfu.py exit
+```
+
+- `enter` startet den F1 im Update-Modus (USB-ID 17CC:1122); beim ersten Mal installiert Windows dafür kurz den Treiber.
+  Mit `diag` prüfen, ob „Modus DFU“ angezeigt wird, sonst einige Sekunden warten bzw. `enter` wiederholen.
+- `upload` vor dem Schreiben sichert die bisherige Update-Kopie. **0 Byte** heißt: Es gibt keine, NIs Werks-Firmware läuft.
+- Nach dem `download` kommt der F1 beim ersten `exit` meist wieder im Update-Modus zurück: Dann den Kontroll-Upload
+  machen und mit dem Original vergleichen (`fc /b work\kontrolle.bin work\stage4\f1_stage4_raw.bin`), danach erneut `exit`.
+- `download` sendet nur vollständige, gültige F1-Images, deren SHA-256 bekannt ist (NI-Original, Re:Connect F1,
+  Re:Edit-Belegung auf der geprüften Basis). Alles andere wird abgelehnt.
+- Dateien für `upload` müssen im Projektordner liegen und dürfen noch nicht existieren.
+
+## 6. Rückweg zu NIs Firmware
+
+Variante A, Werks-Firmware aktivieren (empfohlen):
+
+```powershell
+python -I tools/f1dfu/f1dfu.py enter
+python -I tools/f1dfu/f1dfu.py revert --schreiben-freigegeben
+python -I tools/f1dfu/f1dfu.py exit
+```
+
+Kontrolle: `enter`, `upload work/nach_revert.bin` → 0 Byte (keine Update-Kopie mehr), `exit`.
+`revert` wirkt nur im Update-Modus (im normalen Betrieb nimmt der F1 den Befehl an, löscht aber nichts).
+
+Variante B, NIs Firmware als Update-Kopie schreiben: `download work/original/f1_ni_original.bin --schreiben-freigegeben`
+(die Datei erzeugt `aus_ni_firmware.py`), danach wie in Abschnitt 5 kontrollieren. Alternativ NIs Device Updater
+selbst benutzen.
+
+## 7. Häufige Meldungen
+
+| Meldung | Bedeutung | Abhilfe |
+|---|---|---|
+| Keine kf1usb-Schnittstelle erreichbar | F1 fehlt, Treiber fehlt oder ein anderes Programm hält ihn | anschließen, NI-Treiber installieren, Traktor/Controller Editor beenden |
+| Fehler 1167 (DEVICE_NOT_CONNECTED) | F1 startet gerade neu | einige Sekunden warten, `diag` |
+| Fehler 87 (INVALID_PARAMETER) | Befehl im falschen Modus (z. B. Upload im normalen Betrieb) | erst `enter` |
+| dfuERROR | Zustand nach einem Fehler | `clear`, dann `exit` |
+| MIDI-Port fehlt unter Windows | Windows MIDI Services hat den Port nicht neu angelegt | F1 abziehen/anstecken oder `Restart-Service midisrv -Force` (Admin) |
+| Tasten leuchten nicht selbst | Das lokale Licht braucht ein Programm, das den MIDI-Eingang offen hält (z. B. DAW, Re:Edit-Live-Test) | MIDI-Port in einem Programm öffnen |
+
+## 8. Abbruch während des Schreibens
+
+Wird das Kabel während des Downloads getrennt, ist die Update-Kopie unvollständig. Laut XMOS-Dokumentation startet
+der F1 dann NIs Werks-Firmware, weil die Update-Kopie ungültig ist (am F1 nicht ausprobiert). Danach einfach erneut schreiben (Installer oder Abschnitt 5) oder
+mit `revert` (Abschnitt 6) aufräumen. Das Werks-Image selbst wird von keinem Schritt dieses Projekts beschrieben.
