@@ -15,6 +15,7 @@ sends; the assignment is stored in the F1 itself.
 | File | What for |
 |---|---|
 | `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup for Windows: Re:Connect F1 Installer + Re:Edit, per user, no admin rights. NI's driver "Traktor Kontrol F1" must be installed |
+| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | Installer for macOS (Apple Silicon + Intel): puts both apps into Applications. Not signed: right-click → Open on first start (macOS 15+: System Settings → Privacy & Security → Open Anyway) |
 | `F1-ReConnect-1.0.0-beta1-Mac.dmg` | macOS (Apple Silicon + Intel): both apps, drag them into Applications. Not notarised: right-click → Open on first start (macOS 15+: System Settings → Privacy & Security → Open Anyway). Writing to the F1 is experimental, not yet tested on a device |
 | `F1-ReConnect-1.0.0-beta1-Mac.zip` | the same Mac apps as a ZIP, in case the DMG does not open |
 
@@ -50,6 +51,7 @@ jedes Element sendet; die Belegung steckt im F1 selbst.
 | Datei | Wofür |
 |---|---|
 | `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup für Windows: Re:Connect F1 Installer + Re:Edit, pro Benutzer, ohne Adminrechte. NIs Treiber „Traktor Kontrol F1“ muss installiert sein |
+| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | Installer für macOS (Apple Silicon + Intel): legt beide Apps nach Programme. Nicht signiert: beim ersten Start Rechtsklick → Öffnen (ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen) |
 | `F1-ReConnect-1.0.0-beta1-Mac.dmg` | macOS (Apple Silicon + Intel): beide Apps, nach Programme ziehen. Nicht beglaubigt: beim ersten Start Rechtsklick → Öffnen (ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). Schreiben in den F1 experimentell, am Gerät noch nicht getestet |
 | `F1-ReConnect-1.0.0-beta1-Mac.zip` | dieselben Mac-Apps als ZIP, falls sich die DMG nicht öffnen lässt |
 

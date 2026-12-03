@@ -90,11 +90,27 @@ jobs:
           grep -q '"plattform": "darwin"' status.json
       - name: DMG bauen
         run: sh installer/build_mac_dmg.sh
+      - name: PKG bauen
+        run: sh installer/build_mac_pkg.sh
+      - name: PKG-Test (installieren nach /Applications, Apps starten, ohne F1)
+        run: |
+          set -eu
+          sudo installer -pkg release/*-Mac.pkg -target /
+          export F1_RECONNECT_DATA="$RUNNER_TEMP/f1pkg"
+          for a in "Re-Connect F1 Installer" "Re-Edit"; do test -x "/Applications/$a.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "/Applications/$a.app/Contents/Info.plist")"; done
+          E="/Applications/Re-Edit.app/Contents"
+          F1_RECONNECT_PACKAGED=1 "$E/Resources/python-$(uname -m)/bin/python3.12" -I -B "$E/Resources/app/tools/reedit/reedit_start.py" --kein-browser --port 8767 > pkg_reedit.txt 2>&1 &
+          P=$!
+          sleep 6
+          curl -fsS http://127.0.0.1:8767/api/status | head -c 300 || { cat pkg_reedit.txt; kill $P; exit 1; }
+          kill $P || true
+          pkgutil --pkgs | grep reconnect-f1
       - uses: actions/upload-artifact@v4
         with:
           name: F1-ReConnect-Mac
           path: |
             release/*-Mac.dmg
+            release/*-Mac.pkg
             release/*-Mac.zip
           if-no-files-found: error
 
@@ -115,7 +131,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: artifacts }
       - name: Dateien sammeln und Pruefsummen
-        run: python installer/make_release.py --from artifacts --require windows --require dmg --require zip
+        run: python installer/make_release.py --from artifacts --require windows --require dmg --require pkg --require zip
       - uses: softprops/action-gh-release@v2
         with:
           name: "Re:Connect F1 1.0 Beta 1"
@@ -126,5 +142,6 @@ jobs:
           files: |
             release/F1-ReConnect-*-Windows-Setup.exe
             release/F1-ReConnect-*-Mac.dmg
+            release/F1-ReConnect-*-Mac.pkg
             release/F1-ReConnect-*-Mac.zip
             release/SHA256SUMS.txt

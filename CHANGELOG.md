@@ -10,7 +10,7 @@
 - Re:Connect F1 Installer: checks the F1, always makes a backup, writes, reads back and compares, restores NI's
   firmware.
 - Windows setup (per user, no admin rights) with Start menu entries and uninstall.
-- Mac apps (Apple Silicon + Intel) as DMG and ZIP. Writing to the F1 from the Mac uses libusb and is experimental,
+- Mac apps (Apple Silicon + Intel) as installer package (PKG), DMG and ZIP. Writing to the F1 from the Mac uses libusb and is experimental,
   not yet tested on a device.
 - The firmware is built on your computer from NI's Device Updater; no NI firmware in the repository or the programs.
 
@@ -22,7 +22,7 @@
 - Re:Connect F1 Installer: prüft den F1, legt immer ein Backup an, schreibt, liest zurück und vergleicht, stellt NIs
   Firmware wieder her.
 - Windows-Setup (pro Benutzer, ohne Adminrechte) mit Startmenü-Einträgen und Deinstallation.
-- Mac-Apps (Apple Silicon + Intel) als DMG und ZIP. Das Schreiben in den F1 am Mac läuft über libusb und ist
+- Mac-Apps (Apple Silicon + Intel) als Installationspaket (PKG), DMG und ZIP. Das Schreiben in den F1 am Mac läuft über libusb und ist
   experimentell, am Gerät noch nicht getestet.
 - Die Firmware entsteht auf deinem Rechner aus NIs Device Updater; keine NI-Firmware im Repository oder in den
   Programmen.

@@ -8,7 +8,7 @@ Z2-Re:Connect-Installers. Für Windows und macOS (Mac experimentell).
 | System | So geht es |
 |---|---|
 | Windows | `F1-ReConnect-<Version>-Windows-Setup.exe` aus den Releases ausführen. Installation nur für den eigenen Benutzer, keine Adminrechte. Danach im Startmenü, Ordner **Re-Connect F1**: **Re-Connect F1 Installer** und **Re-Edit**. Deinstallieren über Einstellungen → Apps. NIs Treiber „Traktor Kontrol F1“ muss installiert sein. |
-| macOS | `F1-ReConnect-<Version>-Mac.dmg` öffnen, **Re-Connect F1 Installer** und **Re-Edit** nach Programme ziehen. Beim ersten Start Rechtsklick → Öffnen (nicht beglaubigt; ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). Kein Treiber nötig (libusb). Ersatz, falls die DMG fehlt: `…-Mac.zip` mit denselben Apps. |
+| macOS | `F1-ReConnect-<Version>-Mac.pkg` öffnen und dem Assistenten folgen (legt beide Apps nach Programme). Oder: `F1-ReConnect-<Version>-Mac.dmg` öffnen, **Re-Connect F1 Installer** und **Re-Edit** nach Programme ziehen. Beim ersten Start Rechtsklick → Öffnen (nicht beglaubigt; ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). Kein Treiber nötig (libusb). Ersatz, falls die DMG fehlt: `…-Mac.zip` mit denselben Apps. |
 | Aus den Quellen | `python installer/reconnect_f1_installer.py` (Mac/Linux zusätzlich `pip install pyusb libusb-package`) |
 
 **Das Schreiben am Mac ist experimentell und am Gerät noch nicht getestet.** Unter Windows läuft der Zugriff über
@@ -60,7 +60,7 @@ Ordner. Backups liegen immer in `Dokumente/ReConnect-F1-Backup`.
 - Windows: `build_windows.ps1` baut `ReConnect-F1-Installer.exe` und `ReEdit.exe` (PyInstaller) und daraus mit
   Inno Setup das Setup.
 - macOS: eigenständige `.app`-Bundles mit python-build-standalone (Apple Silicon + Intel, mit pyusb und
-  libusb-package), auch unter Windows baubar. Die ZIP entsteht lokal, die DMG braucht macOS (z. B. GitHub Actions).
+  libusb-package), auch unter Windows baubar. Die ZIP entsteht lokal, DMG (`build_mac_dmg.sh`) und PKG (`build_mac_pkg.sh`) brauchen macOS (z. B. GitHub Actions).
 - Tests ohne Gerät: `python -I -m unittest discover -s tests` im Projektordner (`tests/test_installer.py` gegen
   den simulierten F1).
 

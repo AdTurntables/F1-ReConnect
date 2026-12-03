@@ -46,7 +46,8 @@ Under **[Releases](../../releases)**:
 | File | What for |
 |---|---|
 | `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup for Windows: installs the **Re:Connect F1 Installer** and **Re:Edit** |
-| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | macOS (Apple Silicon + Intel): **Re-Connect F1 Installer** and **Re-Edit** as apps |
+| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | **Installer for macOS** (Apple Silicon + Intel): installs **Re-Connect F1 Installer** and **Re-Edit** into Applications |
+| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | the same two Mac apps as a disk image, to drag into Applications yourself |
 | `F1-ReConnect-1.0.0-beta1-Mac.zip` | the same Mac apps as a ZIP, in case the DMG is missing or does not open |
 
 You also need NI's free **Device Updater** (`DeviceUpdater_170_PC.zip`, version 1.7.0) from Native Instruments. The
@@ -66,8 +67,11 @@ unknown firmware. After writing it reads the F1 back and compares. If something 
 previous state automatically. Uninstall: Windows Settings → Apps → "Re:Connect F1".
 
 ## Install on a Mac (experimental)
-1. Open `F1-ReConnect-1.0.0-beta1-Mac.dmg` and drag both apps into **Applications**.
-2. The apps are not notarised. On the first start: right-click the app → **Open** → **Open**. On macOS 15 or newer: open the app once, then System Settings → Privacy & Security → **Open Anyway**.
+1. Open `F1-ReConnect-1.0.0-beta1-Mac.pkg` and follow the assistant (welcome → notice → install, with your Mac
+   password). It puts both apps into **Applications**.
+2. The package is not signed. If macOS refuses to open it: right-click → **Open** → **Open**. On macOS 15 or newer:
+   try once, then System Settings → Privacy & Security → **Open Anyway**. The same applies to the apps if macOS asks again.
+   Alternative without the assistant: open the `.dmg` and drag both apps into Applications.
 3. Download NI's Device Updater 1.7.0 for **PC** (`DeviceUpdater_170_PC.zip`) and leave it in **Downloads**.
 4. Start **Re-Connect F1 Installer** and follow the assistant.
 
@@ -193,7 +197,8 @@ Unter **[Releases](../../releases)**:
 | Datei | Wofür |
 |---|---|
 | `F1-ReConnect-1.0.0-beta1-Windows-Setup.exe` | Setup für Windows: installiert den **Re:Connect F1 Installer** und **Re:Edit** |
-| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | macOS (Apple Silicon + Intel): **Re-Connect F1 Installer** und **Re-Edit** als Apps |
+| `F1-ReConnect-1.0.0-beta1-Mac.pkg` | **Installer für macOS** (Apple Silicon + Intel): installiert **Re-Connect F1 Installer** und **Re-Edit** nach Programme |
+| `F1-ReConnect-1.0.0-beta1-Mac.dmg` | dieselben zwei Mac-Apps als Disk-Image, zum selbst nach Programme ziehen |
 | `F1-ReConnect-1.0.0-beta1-Mac.zip` | dieselben Mac-Apps als ZIP, falls die DMG fehlt oder sich nicht öffnen lässt |
 
 Dazu brauchst du NIs kostenlosen **Device Updater** (`DeviceUpdater_170_PC.zip`, Version 1.7.0) von Native
@@ -214,8 +219,11 @@ keine unbekannte Firmware. Nach dem Schreiben liest er den F1 zurück und vergle
 den vorherigen Stand automatisch zurück. Deinstallieren: Windows-Einstellungen → Apps → „Re:Connect F1“.
 
 ## Installieren am Mac (experimentell)
-1. `F1-ReConnect-1.0.0-beta1-Mac.dmg` öffnen und beide Apps nach **Programme** ziehen.
-2. Die Apps sind nicht beglaubigt. Beim ersten Start: Rechtsklick auf die App → **Öffnen** → **Öffnen**. Ab macOS 15: die App einmal öffnen, dann Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen**.
+1. `F1-ReConnect-1.0.0-beta1-Mac.pkg` öffnen und dem Assistenten folgen (Willkommen → Hinweis → Installieren, mit
+   deinem Mac-Passwort). Er legt beide Apps nach **Programme**.
+2. Das Paket ist nicht signiert. Verweigert macOS das Öffnen: Rechtsklick → **Öffnen** → **Öffnen**. Ab macOS 15:
+   einmal versuchen, dann Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen**. Dasselbe gilt für die
+   Apps, falls macOS noch einmal fragt. Ohne Assistent: die `.dmg` öffnen und beide Apps nach Programme ziehen.
 3. NIs Device Updater 1.7.0 für **PC** (`DeviceUpdater_170_PC.zip`) herunterladen und in **Downloads** lassen.
 4. **Re-Connect F1 Installer** starten und dem Assistenten folgen.
 
