@@ -1,0 +1,72 @@
+Re:Connect F1 - Third-party components / Fremde Bestandteile
+=============================================================
+
+The source code in this repository is under the MIT License (see LICENSE).
+The finished programs in the releases (Windows setup, Mac apps) also contain the
+following third-party components. Each one stays under its own license.
+
+Der Quellcode in diesem Repository steht unter der MIT-Lizenz (siehe LICENSE).
+Die fertigen Programme in den Releases (Windows-Setup, Mac-Apps) enthalten
+zusaetzlich die folgenden fremden Bestandteile. Fuer jeden gilt seine eigene Lizenz.
+
+No firmware from Native Instruments is included anywhere.
+Firmware von Native Instruments ist nirgends enthalten.
+
+
+Python
+------
+Windows and Mac programs. Python Software Foundation License Version 2.
+https://www.python.org/  -  https://docs.python.org/3/license.html
+Full text: licenses/Python-LICENSE.txt (Windows) or inside each Mac app
+(Contents/Resources/python-*/lib/python3.12/LICENSE.txt).
+Python brings further libraries with their own licenses:
+  - libffi (MIT)                     https://github.com/libffi/libffi/blob/master/LICENSE
+  - zlib (zlib License)              https://zlib.net/zlib_license.html
+  - libtommath (Unlicense, Windows)  https://github.com/libtom/libtommath
+  - bzip2, xz/liblzma, mpdecimal, SQLite (permissive / public domain)
+  - OpenSSL (Apache-2.0, Mac apps only; text: licenses/Apache-2.0.txt)
+    https://www.openssl.org/source/license.html
+The Windows programs are built without OpenSSL.
+On the Mac the apps use a standalone Python build (python-build-standalone,
+CPython 3.12). https://github.com/astral-sh/python-build-standalone
+
+Tcl/Tk
+------
+Window of the Mac installer (tkinter). Tcl/Tk License (BSD-style). Full text: licenses/Tcl-Tk-license.terms.txt
+https://www.tcl-lang.org/software/tcltk/license.html
+On Windows, Tcl/Tk comes with Python and is bundled by PyInstaller under the
+same license.
+
+pyusb
+-----
+Mac apps: USB access to the F1. BSD 3-Clause License.
+https://github.com/pyusb/pyusb  (text inside the Mac apps: Contents/Resources/licenses/)
+
+libusb
+------
+Mac apps: USB access to the F1, shipped as a shared library (libusb-1.0.dylib)
+through libusb-package 1.0.30.1 (Apache-2.0, https://github.com/pyocd/libusb-package).
+libusb: GNU Lesser General Public License version 2.1 (LGPL-2.1).
+Full text: licenses/LGPL-2.1.txt. The library is a separate, replaceable file
+inside the app (Contents/Resources/python-*/lib/python3.12/site-packages/libusb_package/).
+Source code of libusb: https://github.com/libusb/libusb/releases
+(the version shipped by libusb-package 1.0.30.1); on request we also send it.
+
+PyInstaller bootloader
+----------------------
+Windows programs (ReConnect-F1-Installer.exe, ReEdit.exe). GNU General Public
+License version 2 with the PyInstaller bootloader exception, which allows
+distributing programs built with it under any license.
+https://pyinstaller.org/  -  https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt
+
+Inno Setup
+----------
+Only the Windows setup program (F1-ReConnect-...-Windows-Setup.exe), not the
+installed programs. Inno Setup License.
+https://jrsoftware.org/isinfo.php  -  https://jrsoftware.org/files/is/license.txt
+
+
+Trademarks / Marken
+-------------------
+"Native Instruments", "Traktor" and "Kontrol" are trademarks of Native Instruments.
+This project is not affiliated with Native Instruments.

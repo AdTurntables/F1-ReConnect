@@ -2,46 +2,75 @@
 
   python -I tools/reedit/reedit.py            startet den Editor im eigenen Fenster (Chrome/Edge im App-Modus)
   python -I tools/reedit/reedit.py --browser  im normalen Browser;  --kein-browser  nur Server;  --port N
-  ReEdit.exe (Windows) / ReEdit.app (macOS)   dasselbe als fertiges Programm (baue_programm.py)
+  ReEdit.exe (Windows) / Re-Edit.app (macOS)  dasselbe als fertiges Programm (Starter reedit_start.py)
 
-Laeuft auf Windows und macOS (nur Python-Standardbibliothek). Der Editor selbst ist eine lokale Webseite (ui/);
-fuer den Live-Test braucht er einen Browser mit Web MIDI (Chrome, Edge, Opera; Safari kann es nicht).
+Laeuft auf Windows und macOS (Python-Standardbibliothek; Flashen auf dem Mac zusaetzlich pyusb + libusb). Der Editor
+selbst ist eine lokale Webseite (ui/); fuer den Live-Test braucht er einen Browser mit Web MIDI (Chrome, Edge, Opera;
+Safari kann es nicht).
+
+Ressourcen (ui/, vorlagen/, f1dfu, aus_ni_firmware, Patch-Datei) liegen relativ zu dieser Datei (ROOT = zwei Ebenen
+hoeher). Alles Erzeugte (Basis-Image, work/reedit/...) liegt im Datenordner f1.paths.data_root(): aus den Quellen der
+Projektordner, als fertiges Programm Dokumente/ReConnect-F1 (Umgebungsvariable F1_RECONNECT_DATA ueberschreibt).
 
 Was der Server macht:
   * Belegung (JSON) pruefen und in die Tabelle umrechnen (f1cfg.py)
-  * Firmware-Datei erzeugen: geprueftes Stufe-4-Image (work/stage4/f1_stage4_raw.bin, Hash aus der Whitelist)
-    + Tabelle -> neue .bin (nur die Tabelle und das Pruefwort aendern sich)
+  * Basis-Firmware einrichten: fehlt das gepruefte Stufe-4-Image, sucht Re:Edit NIs Device Updater (Downloads,
+    Schreibtisch, neben dem Programm) oder nimmt die Datei per Upload aus der Oberflaeche und baut daraus mit
+    tools/f1_patch/aus_ni_firmware.py + firmware/reedit_stufe4.patch.json die Basis (Hash aus der Whitelist)
+  * Firmware-Datei erzeugen: Basis + Tabelle -> neue .bin (nur die Tabelle und das Pruefwort aendern sich)
   * Belegung aus einer Firmware-Datei lesen
-  * Flashen (nur Windows, ueber tools/f1dfu/f1dfu.py und NIs Treiber kf1usb): pruefen -> enter -> download ->
-    exit -> Kontroll-Upload mit Hash-Vergleich -> exit. Auf dem Mac: Datei erzeugen, unter Windows flashen.
+  * Flashen (ueber tools/f1dfu/f1dfu.py; Windows: NIs Treiber kf1usb, macOS/Linux: libusb ueber pyusb,
+    experimentell): pruefen -> enter -> download -> exit -> Kontroll-Upload mit Hash-Vergleich -> exit.
 Der Server hoert nur auf 127.0.0.1.
 """
 import argparse
 import datetime
+import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import urllib.parse
 import webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))                     # Projektordner
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(ROOT, "tools", "f1dfu"))
+ROOT = os.path.dirname(os.path.dirname(HERE))                     # Projektordner bzw. <RES> im fertigen Programm
+for _p in (os.path.join(ROOT, "tools", "f1dfu"), HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import f1cfg  # noqa: E402
-from f1 import known  # noqa: E402
+from f1 import known, paths  # noqa: E402
 
 UI = os.path.join(HERE, "ui")
 PRESETS = os.path.join(HERE, "vorlagen")
-BASE_REL = "work/stage4/f1_stage4_raw.bin"
-OUT_DIR = os.path.join(ROOT, "work", "reedit")
+BASE_REL = paths.BASE_REL
 F1DFU = os.path.join(ROOT, "tools", "f1dfu", "f1dfu.py")
+F1PATCH_DIR = os.path.join(ROOT, "tools", "f1_patch")
+PATCH_FILE = os.path.join(ROOT, "firmware", "reedit_stufe4.patch.json")
+MAX_UPLOAD = 300 * 1024 * 1024        # Device Updater (ZIP/EXE) hochladen: hoechstens 300 MB
 VERSION = "1.0"
+
+
+def out_dir():
+    """Ablage fuer im_f1.json, flash_*.bin, kontrolle_*.bin, gelesen_*.bin (im Datenordner)."""
+    return paths.data_path("work", "reedit")
+
+
+def im_f1_path():
+    return os.path.join(out_dir(), "im_f1.json")
+
+
+def inside(path, root):
+    r = os.path.normcase(os.path.realpath(root))
+    p = os.path.normcase(os.path.realpath(path))
+    return p.startswith(r + os.sep)
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".png": "image/png", ".ico": "image/x-icon"}
 
@@ -57,20 +86,191 @@ def base_image():
     if not entries:
         return None, "Kein Stufe-4-Image in tools/f1dfu/known_images.json eingetragen."
     for h, e in entries:
-        path = os.path.join(ROOT, e["datei"])
+        path = base_path_for(e)
         if not os.path.exists(path):
             continue
-        raw = open(path, "rb").read()
+        with open(path, "rb") as fh:
+            raw = fh.read()
         if known.sha256(raw) == h:
             return raw, dict(e, sha256=h)
-    return None, ("Stufe-4-Image fehlt oder passt nicht zur Whitelist (%s). Bauen mit "
-                  "python -I tools/f1_patch/stage4/build_all.py" % BASE_REL)
+    return None, ("Die Basis-Firmware fehlt noch oder passt nicht zur Whitelist (%s). Re:Edit baut sie aus NIs "
+                  "kostenlosem Device Updater 1.7.0 (DeviceUpdater_170_PC.zip)." % paths.base_image_path())
+
+
+def base_path_for(entry):
+    """Pfad des Basis-Images eines Whitelist-Eintrags; relative Angaben gelten relativ zum Datenordner."""
+    return os.path.join(paths.data_root(), *entry["datei"].replace("\\", "/").split("/"))
+
+
+# ------------------------------------------------------------------------------------------- Basis einrichten
+def _aus_ni():
+    if F1PATCH_DIR not in sys.path:
+        sys.path.insert(0, F1PATCH_DIR)
+    import aus_ni_firmware
+    return aus_ni_firmware
+
+
+def _write_atomic(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".neu"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, path)
+
+
+def build_base_from(src):
+    """Baut die Basis-Firmware aus einer Datei von NIs Device Updater (ZIP, DeviceUpdater.exe oder F1-Image).
+
+    Nur wenn das Ergebnis als Stufe-4-Basis in der Whitelist steht, wird es in den Datenordner geschrieben
+    (dazu NIs Original als Rueckweg, falls noch nicht vorhanden). Rueckgabe: Name aus der Whitelist.
+    ValueError/OSError/KeyError, wenn die Datei nicht passt; dann wird nichts geschrieben."""
+    mod = _aus_ni()
+    orig, out = mod.build_from(src, PATCH_FILE)
+    kn = known.load()
+    h = known.sha256(out)
+    e = kn.get(h)
+    if not e or e.get("rolle") != "stufe4" or not e.get("datei"):
+        raise ValueError("Ergebnis (SHA-256 %s) steht nicht als Stufe-4-Basis in der Whitelist." % h[:16])
+    root = paths.data_root()
+    target = base_path_for(e)
+    orig_path = paths.data_path("work", "original", "f1_ni_original.bin")
+    for p in (target, orig_path):
+        if not inside(p, root):
+            raise ValueError("Ziel %s liegt nicht im Datenordner %s." % (p, root))
+    _write_atomic(target, out)
+    if not os.path.exists(orig_path):
+        _write_atomic(orig_path, orig)
+    return e["name"]
+
+
+def program_dirs():
+    """Ordner 'neben dem Programm': Ordner der ReEdit.exe bzw. der Ordner, in dem Re-Edit.app liegt."""
+    out = []
+    if getattr(sys, "frozen", False):
+        out.append(os.path.dirname(os.path.abspath(sys.executable)))
+    d = HERE
+    while True:
+        if d.lower().endswith(".app"):
+            out.append(os.path.dirname(d))
+            break
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    if not paths.FROZEN:
+        out.append(ROOT)
+    return out
+
+
+def updater_places(dirs=None):
+    """Wo NIs Device Updater (vom Nutzer selbst geladen) liegen koennte. Es wird nur gelesen."""
+    if dirs is None:
+        home = os.path.expanduser("~")
+        dirs = program_dirs() + [os.path.join(home, "Downloads"), os.path.join(home, "Desktop"), paths.data_root()]
+    out = []
+    for d in dirs:
+        for pat in ("*Device*Updater*.zip", "DeviceUpdater*.exe",
+                    os.path.join("DeviceUpdater*", "DeviceUpdater.exe"),
+                    os.path.join("DeviceUpdater*", "*", "DeviceUpdater.exe")):
+            for p in sorted(glob.glob(os.path.join(d, pat))):
+                if p not in out and os.path.isfile(p):
+                    out.append(p)
+    return out[:12]
+
+
+class BaseSetup:
+    """Zustand der Basis-Einrichtung (automatische Suche beim Start bzw. Upload aus der Oberflaeche)."""
+    lock = threading.Lock()
+    state = "aus"              # aus | sucht | fertig | fehlt
+    message = ""
+
+
+def auto_build_base(places=None):
+    """Fehlt die Basis, NIs Device Updater suchen und die Basis bauen. Rueckgabe True, wenn die Basis danach da ist."""
+    if base_image()[0]:
+        if BaseSetup.state == "sucht":
+            BaseSetup.state, BaseSetup.message = "aus", ""
+        return True
+    try:
+        known.load()
+    except known.KnownListError as e:
+        BaseSetup.state, BaseSetup.message = "fehlt", "Whitelist kaputt: %s" % e
+        return False                                   # kaputte Whitelist: nichts bauen
+    if not BaseSetup.lock.acquire(blocking=False):
+        return False
+    try:
+        BaseSetup.state, BaseSetup.message = "sucht", "Suche NIs Device Updater ..."
+        cands = updater_places() if places is None else places
+        errs = []
+        for c in cands:
+            try:
+                name = build_base_from(c)
+            except (OSError, ValueError, KeyError) as e:
+                errs.append("%s: %s" % (os.path.basename(c), e))
+                continue
+            BaseSetup.state = "fertig"
+            BaseSetup.message = "Basis-Firmware aus %s eingerichtet (%s)." % (os.path.basename(c), name)
+            return True
+        BaseSetup.state = "fehlt"
+        BaseSetup.message = ("Kein passender Device Updater gefunden." if not errs else
+                             "Keine passende Datei gefunden: " + "; ".join(errs))
+        return False
+    finally:
+        BaseSetup.lock.release()
+
+
+def is_mac():
+    return sys.platform == "darwin"
+
+
+def windows():
+    return sys.platform == "win32"
+
+
+def _transport():
+    """f1.transport (Geraetezugriff je System) oder None, falls in dieser Version noch nicht vorhanden."""
+    try:
+        from f1 import transport
+        return transport
+    except ImportError:
+        return None
 
 
 def can_flash():
-    if os.name != "nt":
-        return False, "Flashen geht nur unter Windows (NIs Treiber kf1usb). Hier: Firmware-Datei erzeugen und unter Windows flashen."
+    """(moeglich, Grund). Windows: NIs Treiber kf1usb. macOS/Linux: libusb ueber pyusb (f1/transport.py, f1/usbio.py)."""
+    if windows():
+        return True, ""
+    where = "auf dem Mac" if is_mac() else "unter Linux"
+    tr = _transport()
+    if tr is None:
+        return False, ("Flashen %s fehlt in dieser Version (kein USB-Zugriff). Firmware-Datei erzeugen und unter "
+                       "Windows flashen." % where)
+    try:
+        if hasattr(tr, "problem"):
+            prob = tr.problem()
+        else:
+            prob = None if importlib.util.find_spec("usb") else "pyusb fehlt"
+    except Exception as e:     # noqa: BLE001
+        prob = "%s: %s" % (type(e).__name__, e)
+    if prob:
+        return False, ("Flashen %s geht hier nicht: %s. Re:Edit braucht dafuer pyusb und libusb (pip install pyusb "
+                       "libusb-package; im fertigen Programm enthalten). Sonst: Firmware-Datei erzeugen und unter "
+                       "Windows flashen." % (where, str(prob).rstrip(". ")))
     return True, ""
+
+
+def flash_info():
+    """Kurzer Text fuer die Oberflaeche, wie hier geflasht wird."""
+    if windows():
+        return "Windows, NI-Treiber"
+    return ("macOS" if is_mac() else "Linux") + ", libusb - experimentell, am Geraet noch nicht getestet"
+
+
+def not_found_text():
+    if windows():
+        return "F1 nicht erreichbar. Angeschlossen? NI-Treiber installiert? Traktor/Controller Editor beendet?"
+    return ("F1 nicht erreichbar. Angeschlossen (am besten direkt, ohne USB-Hub)? Traktor/Controller Editor beendet? "
+            "(Flashen %s ist experimentell.)" % ("auf dem Mac" if is_mac() else "unter Linux"))
 
 
 def safe_name(s):
@@ -79,7 +279,7 @@ def safe_name(s):
 
 
 # ------------------------------------------------------------------------------------------- Flashen
-FROZEN = bool(getattr(sys, "frozen", False))      # als ReEdit.exe / ReEdit.app (PyInstaller) gestartet
+FROZEN = paths.FROZEN      # fertiges Programm (PyInstaller bzw. Mac-Bundle mit F1_RECONNECT_PACKAGED=1)
 
 
 def run_f1dfu(args, timeout):
@@ -115,14 +315,11 @@ def run_f1dfu(args, timeout):
     return rc, buf.getvalue()
 
 
-IM_F1 = os.path.join(OUT_DIR, "im_f1.json")
-
-
 def save_im_f1(mapping, sha):
     """Merkt sich die Belegung, die zuletzt geschrieben bzw. aus dem F1 gelesen wurde."""
     try:
-        os.makedirs(OUT_DIR, exist_ok=True)
-        with open(IM_F1, "w", encoding="utf-8") as fh:
+        os.makedirs(out_dir(), exist_ok=True)
+        with open(im_f1_path(), "w", encoding="utf-8") as fh:
             json.dump({"sha256": sha, "zeit": datetime.datetime.now().isoformat(timespec="seconds"),
                        "belegung": mapping}, fh, ensure_ascii=False, indent=1)
     except OSError:
@@ -190,13 +387,14 @@ class FlashJob:
                 pass
 
     def _run(self):
-        os.makedirs(OUT_DIR, exist_ok=True)
+        od = out_dir()
+        os.makedirs(od, exist_ok=True)
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         sha = hashlib.sha256(self.raw).hexdigest()
-        path = os.path.join(OUT_DIR, "flash_%s_%s.bin" % (stamp, sha[:8]))
+        path = os.path.join(od, "flash_%s_%s.bin" % (stamp, sha[:8]))
         with open(path, "wb") as fh:
             fh.write(self.raw)
-        rel = os.path.relpath(path, ROOT)
+        rel = path                     # absoluter Pfad im Datenordner (f1dfu prueft gegen paths.data_root())
         self.say("Firmware-Datei %s (SHA-256 %s)" % (rel, sha))
 
         self.step = "Datei pruefen"
@@ -207,7 +405,7 @@ class FlashJob:
         self.step = "F1 suchen"
         m = self.mode()
         if m is None:
-            return self.fail("F1 nicht erreichbar. Angeschlossen? NI-Treiber installiert? Traktor/Controller Editor beendet?")
+            return self.fail(not_found_text())
         if m == "laufzeit":
             self.step = "In den DFU-Modus wechseln"
             rc, _ = self.f1dfu("enter", timeout=30)
@@ -235,8 +433,8 @@ class FlashJob:
                 return
         elif m != "dfu":
             return self.fail("F1 nach dem Schreiben nicht wieder erreichbar. USB abziehen/anstecken und 'f1dfu diag'.")
-        ctl = os.path.join(OUT_DIR, "kontrolle_%s_%s.bin" % (stamp, sha[:8]))
-        rc, _ = self.f1dfu("upload", os.path.relpath(ctl, ROOT), timeout=120)
+        ctl = os.path.join(od, "kontrolle_%s_%s.bin" % (stamp, sha[:8]))
+        rc, _ = self.f1dfu("upload", ctl, timeout=120)
         ok = False
         if rc == 0 and os.path.exists(ctl):
             got = open(ctl, "rb").read()
@@ -257,20 +455,21 @@ class FlashJob:
 
     def _run_lesen(self):
         """Belegung aus dem F1 lesen: Update-Modus, Update-Kopie hochladen, Neustart. Schreibt nichts in den Flash."""
-        os.makedirs(OUT_DIR, exist_ok=True)
+        od = out_dir()
+        os.makedirs(od, exist_ok=True)
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         self.step = "F1 suchen"
         m = self.mode()
         if m is None:
-            return self.fail("F1 nicht erreichbar. Angeschlossen? NI-Treiber installiert? Traktor/Controller Editor beendet?")
+            return self.fail(not_found_text())
         if m == "laufzeit":
             self.step = "In den DFU-Modus wechseln"
             rc, _ = self.f1dfu("enter", timeout=30)
             if rc != 0 or not self.wait_mode("dfu"):
                 return self.fail("F1 kam nicht im DFU-Modus zurueck. USB kurz abziehen, dann erneut.")
         self.step = "Firmware lesen"
-        path = os.path.join(OUT_DIR, "gelesen_%s.bin" % stamp)
-        rc, _ = self.f1dfu("upload", os.path.relpath(path, ROOT), timeout=120)
+        path = os.path.join(od, "gelesen_%s.bin" % stamp)
+        rc, _ = self.f1dfu("upload", path, timeout=120)
         raw = open(path, "rb").read() if rc == 0 and os.path.exists(path) else b""
         self.step = "Neustart"
         self.f1dfu("exit", timeout=30)
@@ -320,9 +519,21 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Anfrage zu gross")
         return self.rfile.read(n)
 
+    def discard_body(self):
+        """Abgelehnte Anfrage: kleinen Inhalt lesen und verwerfen (sauberes Ende), grossen gar nicht erst annehmen."""
+        self.close_connection = True
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if 0 < n <= 2_000_000:
+            self.rfile.read(n)
+
     def same_origin(self):
         """Schreibende Anfragen nur von der eigenen Seite (Schutz gegen fremde Webseiten im selben Browser)."""
         host = self.headers.get("Host", "")
+        if host.rsplit(":", 1)[0].lower() not in ("127.0.0.1", "localhost"):
+            return False                     # Schutz gegen DNS-Rebinding: nur die lokale Adresse
         origin = self.headers.get("Origin")
         if origin is None:
             return self.headers.get("X-ReEdit") == "1"
@@ -340,7 +551,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {
                 "version": VERSION, "basis": bool(raw),
                 "basis_info": (info.get("name") + " (" + info["sha256"][:16] + ")") if raw else info,
-                "flashen": fl, "flashen_grund": why, "plattform": sys.platform,
+                "basis_suche": BaseSetup.state, "basis_meldung": BaseSetup.message,
+                "datenordner": paths.data_root(), "max_upload": MAX_UPLOAD,
+                "flashen": fl, "flashen_grund": why, "flashen_info": flash_info() if fl else "",
+                "flashen_experimentell": bool(fl and not windows()), "plattform": sys.platform,
                 "flash_laeuft": bool(job and job.state == "laeuft")})
         if path == "/api/ping":                     # Lebenszeichen des Fensters (App-Modus beendet sich ohne)
             App.last_ping = time.time()
@@ -368,7 +582,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "belegung": job.result})
         if path == "/api/im_f1":
             try:
-                d = json.load(open(IM_F1, encoding="utf-8"))
+                d = json.load(open(im_f1_path(), encoding="utf-8"))
                 f1cfg.encode(d["belegung"])
                 return self.send(200, d)
             except (OSError, ValueError, KeyError, f1cfg.CfgError):
@@ -386,7 +600,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         if not self.same_origin():
+            self.discard_body()
             return self.send(403, {"fehler": "nur von der Re:Edit-Seite"})
+        if path == "/api/basis":
+            return self.post_basis()
         try:
             if path == "/api/pruefen":
                 m = json.loads(self.body() or b"{}")
@@ -448,6 +665,58 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"fehler": "unbekannt"})
         except (ValueError, f1cfg.CfgError) as e:
             return self.send(400, {"fehler": str(e)})
+
+
+    def post_basis(self):
+        """NIs Device Updater (ZIP/EXE) hochladen -> Basis-Firmware bauen. Die Datei wird nur voruebergehend im
+        Datenordner (work/tmp) abgelegt und danach geloescht."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n <= 0 or n > MAX_UPLOAD:
+            self.discard_body()
+            return self.send(413 if n > MAX_UPLOAD else 400,
+                             {"ok": False, "fehler": "Datei leer oder zu gross (hoechstens %d MB)." % (MAX_UPLOAD >> 20)})
+        if not BaseSetup.lock.acquire(blocking=False):
+            self.discard_body()
+            return self.send(409, {"ok": False, "fehler": "Die Basis-Firmware wird gerade schon eingerichtet."})
+        tmp = None
+        try:
+            code, reply = 200, None
+            tdir = paths.data_path("work", "tmp")
+            os.makedirs(tdir, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix="upload_", suffix=".bin", dir=tdir)
+            left = n
+            with os.fdopen(fd, "wb") as fh:
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 1 << 20))
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    left -= len(chunk)
+            name = os.path.basename(urllib.parse.unquote(self.headers.get("X-Dateiname", "Datei")))[:120] or "Datei"
+            if left:
+                self.close_connection = True
+                code, reply = 400, {"ok": False, "fehler": "Upload unvollstaendig."}
+            else:
+                try:
+                    info = build_base_from(tmp)
+                except (OSError, ValueError, KeyError) as e:
+                    BaseSetup.state, BaseSetup.message = "fehlt", "%s: %s" % (name, e)
+                    reply = {"ok": False, "fehler": str(e)}
+                else:
+                    BaseSetup.state = "fertig"
+                    BaseSetup.message = "Basis-Firmware aus %s eingerichtet (%s)." % (name, info)
+                    reply = {"ok": True, "basis_info": info, "meldung": BaseSetup.message}
+        finally:
+            if tmp and os.path.exists(tmp):          # hochgeladene Datei nie behalten (vor der Antwort loeschen)
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+            BaseSetup.lock.release()
+        return self.send(code, reply)
 
 
 class App:
@@ -529,12 +798,23 @@ def running_instance(port):
 def message(text):
     """Fehlermeldung auch ohne Konsole (fertiges Programm)."""
     print(text)
-    if FROZEN and os.name == "nt":
-        try:
+    if not FROZEN:
+        return
+    try:
+        if os.name == "nt":
             import ctypes
             ctypes.windll.user32.MessageBoxW(None, text, "Re:Edit", 0x10)
-        except Exception:      # noqa: BLE001
-            pass
+        elif is_mac():
+            subprocess.run(["osascript", "-e", 'display dialog %s with title "Re:Edit" buttons {"OK"} '
+                            'default button 1 with icon stop' % applescript_text(text)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+    except Exception:      # noqa: BLE001
+        pass
+
+
+def applescript_text(text):
+    """Text als AppleScript-Zeichenkette (Anfuehrungszeichen und Backslash maskiert)."""
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def main(argv=None):
@@ -556,8 +836,13 @@ def main(argv=None):
         return message("Re:Edit kann Port %d nicht oeffnen (%s). Laeuft dort ein anderes Programm?" % (a.port, e))
     raw, info = base_image()
     print("Re:Edit %s laeuft: %s" % (VERSION, url))
-    print("  Basis-Firmware: %s" % (info["name"] if raw else "FEHLT - " + info))
-    print("  Flashen: %s" % ("moeglich (Windows)" if can_flash()[0] else "nicht auf diesem System"))
+    print("  Datenordner: %s" % paths.data_root())
+    print("  Basis-Firmware: %s" % (info["name"] if raw else "FEHLT - wird aus NIs Device Updater eingerichtet"))
+    if not raw:
+        BaseSetup.state = "sucht"            # sofort sichtbar, bevor der Such-Thread laeuft
+        threading.Thread(target=auto_build_base, daemon=True).start()
+    fl, why = can_flash()
+    print("  Flashen: %s" % (("moeglich (%s)" % flash_info()) if fl else why))
     if a.kein_browser:
         print("  Beenden mit Strg+C.")
         try:

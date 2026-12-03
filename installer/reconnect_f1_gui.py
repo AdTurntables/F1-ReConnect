@@ -92,13 +92,13 @@ G = {
     "done_title": ("Fertig", "Done"),
     "done_body": ("%s läuft. Der F1 meldet sich jetzt als USB-MIDI-Gerät – am iPad (mit Kamera-Adapter), am Mac und "
                   "unter Windows.\n\n"
-                  "• Belegung ändern: Re:Edit (im selben Projekt)\n"
+                  "• Belegung ändern: Re:Edit (eigenes Programm: Startmenü bzw. „Re-Edit.app“)\n"
                   "• Pad-Bänke: SHIFT gedrückt halten und den Encoder drehen (Anzeige b1 … b4)\n"
                   "• Windows: Fehlt der MIDI-Port, den F1 kurz abziehen oder den Dienst „midisrv“ neu starten\n"
                   "• Zurück zu NIs Firmware: „Wiederherstellen …“",
                   "%s is running. The F1 now shows up as a USB MIDI device – on the iPad (with camera adapter), on the "
                   "Mac and on Windows.\n\n"
-                  "• Change the mapping: Re:Edit (in the same project)\n"
+                  "• Change the mapping: Re:Edit (separate program: Start menu or “Re-Edit.app”)\n"
                   "• Pad banks: hold SHIFT and turn the encoder (display b1 … b4)\n"
                   "• Windows: if the MIDI port is missing, unplug the F1 briefly or restart the “midisrv” service\n"
                   "• Back to NI's firmware: “Restore …”"),
@@ -141,6 +141,31 @@ def disclaimer_paragraphs(text):
             else:
                 paras[-1] += " " + ln
     return head, paras
+
+
+MAC_TEXTS = {
+    "driver": ("macOS/Linux: kein NI-Treiber nötig – der Zugriff über libusb ist experimentell und am Gerät noch "
+               "nicht getestet",
+               "macOS/Linux: no NI driver needed – access via libusb is experimental and not yet tested on the device"),
+    "win_midi": ("• Windows: Fehlt der MIDI-Port, den F1 kurz abziehen oder den Dienst „midisrv“ neu starten\n",
+                 "• Windows: if the MIDI port is missing, unplug the F1 briefly or restart the “midisrv” service\n"),
+    "mac_midi": ("• macOS: Der F1 erscheint in „Audio-MIDI-Setup“; fehlt er, den F1 kurz abziehen\n",
+                 "• macOS: the F1 shows up in “Audio MIDI Setup”; if it is missing, unplug the F1 briefly\n"),
+}
+
+
+def platform_texts(platform=None):
+    """Texte ausserhalb von Windows anpassen: kein NI-Treiber (libusb, experimentell), MIDI-Hinweis fuer macOS."""
+    platform = sys.platform if platform is None else platform
+    if platform == "win32":
+        return
+    for L in (0, 1):
+        G["needs_list"][L][2] = MAC_TEXTS["driver"][L]
+    G["done_body"] = tuple(b.replace(MAC_TEXTS["win_midi"][L], MAC_TEXTS["mac_midi"][L] if platform == "darwin" else "")
+                           for L, b in enumerate(G["done_body"]))
+
+
+platform_texts()
 
 
 def dpi_aware():
@@ -220,7 +245,7 @@ class App:
             pass
         st.configure("R.Horizontal.TProgressbar", troughcolor=PANEL2, background=ACC, bordercolor=LINE,
                      lightcolor=ACC, darkcolor=ACC, thickness=14)
-        self.inst = zi.Installer(opener=opener or zi.winio_opener, backup_dir=backup_dir, ask=make_ask(zi, self))
+        self.inst = zi.Installer(opener=opener or zi.device_opener, backup_dir=backup_dir, ask=make_ask(zi, self))
         if updater:
             self.inst.updater_path = updater
         self.inst.on_progress = lambda p: self.q.put(("progress", p))
@@ -493,7 +518,7 @@ class App:
         if self.busy:
             return
         p = filedialog.askopenfilename(parent=self.root, title="Device Updater",
-                                       filetypes=[("Device Updater", "*.zip *.exe"), ("*", "*")])
+                                       filetypes=[("Device Updater", "*.zip *.exe *.app"), ("*", "*")])
         if p:
             self.inst.target = None
             self.work(lambda: self.inst.prepare(p), self._ni_done)

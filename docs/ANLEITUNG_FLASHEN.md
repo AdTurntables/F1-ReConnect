@@ -1,11 +1,12 @@
 # Re:Connect F1 – Flashen, Kontrolle und Rückweg
 
-Gilt für den Traktor Kontrol F1 (MK1) mit NI-Firmware 0x000B. Geschrieben wird nur unter **Windows**, über NIs
-eigenen Treiber `kf1usb` (kein Treibertausch, keine Adminrechte).
+Gilt für den Traktor Kontrol F1 (MK1) mit NI-Firmware 0x000B. Erprobt ist das Schreiben unter **Windows**, über NIs
+eigenen Treiber `kf1usb` (kein Treibertausch, keine Adminrechte). Am Mac geht es über libusb; das ist
+**experimentell und am Gerät noch nicht getestet** (Abschnitt 9).
 
 ## 1. Voraussetzungen
 
-1. Windows 10/11 mit dem Treiber „Traktor Kontrol F1“ von Native Instruments.
+1. Windows 10/11 mit dem Treiber „Traktor Kontrol F1“ von Native Instruments. Mac: siehe Abschnitt 9.
 2. Python 3.9 oder neuer (nur für den Weg ohne Installer).
 3. NIs „Device Updater“ (z. B. `DeviceUpdater_170_PC.zip`) von native-instruments.com. Daraus entsteht die
    Firmware; dieses Projekt enthält keinen NI-Code.
@@ -20,16 +21,18 @@ eigenen Treiber `kf1usb` (kein Treibertausch, keine Adminrechte).
 
 ## 3. Der einfache Weg: Installer
 
-`installer/dist/ReConnect-F1-Installer.exe` (bauen: `installer/build_windows.ps1`) oder
-`python installer/reconnect_f1_installer.py`. Er führt durch alle Schritte, macht vor jedem Schreiben ein Backup
+Windows: `F1-ReConnect-<Version>-Windows-Setup.exe` aus den Releases installieren, dann Startmenü →
+**Re:Connect F1 Installer**. Mac: aus der DMG (bzw. ZIP) **Re-Connect F1 Installer** nach Programme ziehen und starten
+(Abschnitt 9). Aus den Quellen: `python installer/reconnect_f1_installer.py`. Er führt durch alle Schritte, macht vor jedem Schreiben ein Backup
 (`Dokumente\ReConnect-F1-Backup`), liest nach dem Schreiben zur Kontrolle zurück und spielt bei einer Abweichung
 automatisch den vorherigen Stand zurück. „Wiederherstellen …“ aktiviert NIs Werks-Firmware oder schreibt ein Backup.
 
 ## 4. Mit Re:Edit schreiben
 
 Re:Edit („In den F1 schreiben“) nimmt den Weg aus Abschnitt 5 automatisch: Datei prüfen → Update-Modus →
-schreiben → Neustart → Kontroll-Upload mit Vergleich → Neustart. Voraussetzung: einmal
-`python tools/f1_patch/aus_ni_firmware.py <Device-Updater-Datei>` ausgeführt.
+schreiben → Neustart → Kontroll-Upload mit Vergleich → Neustart. Re:Edit ist im Windows-Setup und in der Mac-DMG
+enthalten. Voraussetzung ist die Basis-Firmware aus NIs Device Updater (aus den Quellen: einmal
+`python tools/f1_patch/aus_ni_firmware.py <Device-Updater-Datei>`).
 
 ## 5. Von Hand mit f1dfu
 
@@ -89,3 +92,24 @@ selbst benutzen.
 Wird das Kabel während des Downloads getrennt, ist die Update-Kopie unvollständig. Laut XMOS-Dokumentation startet
 der F1 dann NIs Werks-Firmware, weil die Update-Kopie ungültig ist (am F1 nicht ausprobiert). Danach einfach erneut schreiben (Installer oder Abschnitt 5) oder
 mit `revert` (Abschnitt 6) aufräumen. Das Werks-Image selbst wird von keinem Schritt dieses Projekts beschrieben.
+
+## 9. macOS (experimentell)
+
+**Am F1 unter macOS noch nicht getestet.** Wer sicher gehen will, schreibt unter Windows; danach läuft der F1 am Mac
+ohne Treiber als USB-MIDI-Gerät.
+
+- Kein NI-Treiber nötig. Installer und Re:Edit sprechen den F1 über libusb an (`tools/f1dfu/f1/usbio.py`), mit
+  denselben Prüfungen wie unter Windows (bekannte Images, Schreibfreigabe, Kontroll-Upload, Rückweg).
+- Firmware-Quelle: NIs Device Updater 1.7.0 **für PC** (`DeviceUpdater_170_PC.zip`) in „Downloads“. Die PC-ZIP dient
+  nur als Quelle für die Firmware und wird am Mac nicht ausgeführt.
+- Programme: `F1-ReConnect-<Version>-Mac.dmg` öffnen, **Re-Connect F1 Installer** und **Re-Edit** nach Programme
+  ziehen. Die Apps sind nicht beglaubigt: beim ersten Start Rechtsklick → Öffnen. Falls die DMG fehlt:
+  `…-Mac.zip` mit denselben Apps.
+- Backups: `~/Documents/ReConnect-F1-Backup`. Erzeugte Firmware und der Stand von Re:Edit: `~/Documents/ReConnect-F1`.
+- F1 direkt am Mac anschließen (kein Hub), Traktor und Controller Editor beenden. **USB während des Schreibens nie
+  trennen.**
+- Aus den Quellen: `pip3 install pyusb libusb-package`, dann dieselben Befehle wie in Abschnitt 5 und 6 mit `python3`,
+  z. B. `python3 -I tools/f1dfu/f1dfu.py diag`. Unter Linux braucht der Zugriff auf das USB-Gerät eventuell eine
+  udev-Regel oder Root-Rechte.
+- Bitte jedes Ergebnis als Issue melden (Betriebssystem, Mac-Modell, was passiert ist), damit der Mac-Weg als
+  getestet gelten kann.

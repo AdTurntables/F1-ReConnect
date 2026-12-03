@@ -1,11 +1,12 @@
-"""DFU-Kommandozeile fuer den Traktor Kontrol F1 (MK1) ueber NIs Treiber kf1usb (Windows, ohne Admin/Treibertausch).
+"""DFU-Kommandozeile fuer den Traktor Kontrol F1 (MK1). Windows: ueber NIs Treiber kf1usb (ohne Admin/Treibertausch).
+macOS/Linux: ueber libusb (pyusb, f1/usbio.py) - experimentell, am Geraet noch nicht getestet.
 
   python -I tools/f1dfu/f1dfu.py diag              Zustand anzeigen und deuten (nur lesen)
   python -I tools/f1dfu/f1dfu.py status            INFO / GETSTATUS (nur lesen)
   python -I tools/f1dfu/f1dfu.py enter             Neustart in den DFU-Modus (17CC:1122), kein Flash-Zugriff
   python -I tools/f1dfu/f1dfu.py exit              Neustart in den Laufzeitmodus, kein Flash-Zugriff
   python -I tools/f1dfu/f1dfu.py clear             CLRSTATUS nach einem dfuERROR
-  python -I tools/f1dfu/f1dfu.py upload DATEI      Update-Kopie auslesen (nur im DFU-Modus, neue Datei im Projekt)
+  python -I tools/f1dfu/f1dfu.py upload DATEI      Update-Kopie auslesen (nur im DFU-Modus, neue Datei im Datenordner)
   python -I tools/f1dfu/f1dfu.py revert --schreiben-freigegeben          SCHREIBT: Update-Kopie loeschen (0xF1)
   python -I tools/f1dfu/f1dfu.py download DATEI --schreiben-freigegeben  SCHREIBT: Image in die Update-Kopie
          [--unbekannt-erlaubt]   zusaetzlich noetig fuer Images, deren SHA-256 nicht in der Whitelist steht
@@ -16,6 +17,10 @@
 Ohne --schreiben-freigegeben wird nichts in den Flash geschrieben und das Geraet nicht einmal geoeffnet.
 download sendet nur volle F1-Images (0xBE00 Byte, 17CC:1120/1122, Groesse 0xBD80, CRCs gueltig), deren SHA-256 das
 Original ist oder in tools/f1dfu/known_images.json steht. Ablauf: docs/ANLEITUNG_FLASHEN.md.
+
+Datenordner (f1/paths.py): aus den Quellen gestartet der Projektordner, als fertiges Programm Dokumente/ReConnect-F1,
+Umgebungsvariable F1_RECONNECT_DATA setzt ihn fest. upload/auffuellen schreiben nur dorthin (Firmware-Bytes bleiben
+beisammen).
 """
 import argparse
 import os
@@ -23,24 +28,38 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from f1 import dfu, image, known  # noqa: E402
+from f1 import dfu, image, known, paths, transport  # noqa: E402
 
 WRITE_FLAG = "--schreiben-freigegeben"
 UNKNOWN_FLAG = "--unbekannt-erlaubt"
-PROJECT_ROOT = os.path.dirname(os.path.dirname(HERE))   # Projektordner
+PROJECT_ROOT = os.path.dirname(os.path.dirname(HERE))   # Projektordner (Quellen)
+
+
+def data_root():
+    return paths.data_root()
 
 
 def inside_project(path):
-    root = os.path.normcase(os.path.realpath(PROJECT_ROOT))
+    """Liegt path im Datenordner (paths.data_root(): Projektordner bzw. Dokumente/ReConnect-F1)?"""
+    root = os.path.normcase(os.path.realpath(data_root()))
     p = os.path.normcase(os.path.realpath(path))
     return p.startswith(root + os.sep)
 
 
 def open_device():
-    from f1 import winio
-    t, seen = winio.open_control()
+    prob = transport.problem()
+    if prob:
+        sys.exit(prob)
+    try:
+        t, seen = transport.open_control()
+    except OSError as e:
+        sys.exit("Geraetezugriff nicht moeglich: %s" % e)
     for p, ok in seen:
         print({True: "  offen    ", False: "  fehlt    ", None: "  ignoriert "}[ok] + p)
+    if not t and not transport.is_windows():
+        sys.exit("Kein F1 ueber libusb erreichbar. F1 angeschlossen (kein Hub)? Traktor/Controller Editor beendet? "
+                 "Linux: Zugriffsrechte fuer USB 17cc:1120/1122 (udev-Regel) oder mit sudo. Direkt nach enter/exit: "
+                 "einige Sekunden warten. (macOS/Linux-Weg experimentell, am Geraet noch nicht getestet.)")
     if not t:
         sys.exit("Keine kf1usb-Schnittstelle des F1 erreichbar. F1 angeschlossen? NI-Treiber (Traktor Kontrol F1 "
                  "Driver, kf1usb) installiert? Traktor/Controller Editor beendet? Direkt nach enter/exit: einige "
@@ -58,12 +77,12 @@ def show(dev):
 
 
 def diag(dev):
-    from f1 import winio
     i, s = show(dev)
-    for pid, rev, inst in winio.device_revisions():
-        name = {winio.PID_RUNTIME: "Laufzeit", winio.PID_DFU: "DFU"}[pid]
-        print("  zuletzt gesehen: %04x:%04x (%s) bcdDevice %#06x = Firmware %d  [%s]" % (
-            winio.VID, pid, name, rev, rev, inst))
+    seen = "zuletzt gesehen" if transport.is_windows() else "angeschlossen"
+    for pid, rev, inst in transport.device_revisions():
+        name = {transport.PID_RUNTIME: "Laufzeit", transport.PID_DFU: "DFU"}.get(pid, "?")
+        print("  %s: %04x:%04x (%s) bcdDevice %#06x = Firmware %d  [%s]" % (
+            seen, transport.VID, pid, name, rev, rev, inst))
     if s.status != 0 or s.state == dfu.DFU_ERROR:
         print("Deutung: dfuERROR. 'clear' ausfuehren; danach 'exit'. Haengt er weiter: USB kurz abziehen.")
     elif i.in_dfu:
@@ -127,7 +146,8 @@ def main(argv=None):
         return 0
     if a.befehl == "auffuellen":
         if not inside_project(a.ziel):
-            sys.exit("Ziel muss im Projektordner %s liegen (Firmware-Bytes bleiben im Projekt)." % PROJECT_ROOT)
+            sys.exit("Ziel muss im Datenordner %s liegen (Projektordner bzw. Dokumente/ReConnect-F1; "
+                     "Firmware-Bytes bleiben beisammen)." % data_root())
         if os.path.exists(a.ziel):
             sys.exit("%s existiert bereits und wird nicht ueberschrieben." % a.ziel)
         with open(a.datei, "rb") as fh:
@@ -159,7 +179,8 @@ def main(argv=None):
         if os.path.exists(a.datei):
             sys.exit("%s existiert bereits und wird nicht ueberschrieben (koennte das Original sein)." % a.datei)
         if not inside_project(a.datei):
-            sys.exit("Upload-Datei muss im Projektordner %s liegen (Firmware-Bytes bleiben im Projekt)." % PROJECT_ROOT)
+            sys.exit("Upload-Datei muss im Datenordner %s liegen (Projektordner bzw. Dokumente/ReConnect-F1; "
+                     "Firmware-Bytes bleiben beisammen)." % data_root())
         kn = load_known(strict=False)
 
     with open_device() as t:

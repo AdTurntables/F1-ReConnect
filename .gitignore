@@ -20,3 +20,11 @@ DeviceUpdater*
 # Python
 __pycache__/
 *.pyc
+
+# Release-Bauten (installer/build_windows.ps1, make_mac_app.py, build_mac_dmg.sh, make_release.py)
+dist_win/
+dist_mac/
+release/
+installer/mac_vendor/
+*.dmg
+*.part

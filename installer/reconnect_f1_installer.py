@@ -1,4 +1,5 @@
-"""Re:Connect F1 - Installer fuer den Traktor Kontrol F1 (MK1). Windows, ueber NIs Treiber kf1usb.
+"""Re:Connect F1 - Installer fuer den Traktor Kontrol F1 (MK1). Windows ueber NIs Treiber kf1usb; macOS/Linux
+ueber libusb (pyusb, f1/usbio.py) - dieser Weg ist experimentell und am Geraet noch nicht getestet.
 
   ReConnect-F1-Installer.exe                 Assistent (Fenster)
   ReConnect-F1-Installer.exe --cli           Textmenue
@@ -8,6 +9,7 @@
 Was er tut:
   1. Die Firmware wird aus NIs eigenem "Device Updater" 1.7.0 gebaut, den du selbst bei Native Instruments
      herunterlaedst. Das Programm enthaelt keinen NI-Code, nur die eigenen, geaenderten Bytes (Patch-Datei).
+     Danach liegt die Re:Edit-Basis (Standardbelegung) im Datenordner (f1/paths.py), damit Re:Edit sofort laeuft.
   2. Geraet pruefen: Update-Kopie zweimal lesen, IMMER automatisch als Backup sichern, Inhalt erkennen.
   3. Installieren: schreiben, Neustart, zuruecklesen und vergleichen. Weicht etwas ab, wird automatisch
      zurueckgespielt (Backup oder NIs Werks-Firmware).
@@ -35,12 +37,12 @@ for _p in (os.path.join(_SRC, "tools", "f1dfu"), os.path.join(_SRC, "tools", "re
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
 
-from f1 import dfu, image, known  # noqa: E402
+from f1 import dfu, image, known, paths, transport  # noqa: E402
 import f1cfg  # noqa: E402
 import aus_ni_firmware  # noqa: E402
 
 PRODUCT = "Re:Connect F1"
-VERSION = "1.0"
+VERSION = "1.0 Beta 1"
 PATCH_NAME = "reedit_stufe4.patch.json"
 UPDATER_ENV = "F1_DEVICE_UPDATER"
 OLDER = {   # fruehere Entwicklungsstaende (nur zum Erkennen; ersetzt werden sie wie NIs Firmware)
@@ -64,8 +66,19 @@ T = {
               "Der Treiber 'Traktor Kontrol F1' von Native Instruments muss installiert sein.",
               "No F1 found. Connect the F1 via USB (no hub) and close Traktor and Controller Editor. "
               "The Native Instruments 'Traktor Kontrol F1' driver must be installed."),
-    "not_windows": ("Schreiben und Lesen geht nur unter Windows (NI-Treiber kf1usb).",
-                    "Reading and writing only works on Windows (NI driver kf1usb)."),
+    "nodev_usb": ("Kein F1 gefunden. F1 per USB anschließen (kein Hub), Traktor und Controller Editor beenden. "
+                  "Linux: Zugriffsrechte für USB 17cc:1120/1122 (udev-Regel) nötig.",
+                  "No F1 found. Connect the F1 via USB (no hub) and close Traktor and Controller Editor. "
+                  "Linux: access rights for USB 17cc:1120/1122 (udev rule) are needed."),
+    "mac_note": ("Hinweis: Unter macOS/Linux spricht der Installer den F1 direkt über libusb an (kein NI-Treiber "
+                 "nötig). Dieser Weg ist experimentell und am Gerät noch nicht getestet. Backup und automatischer "
+                 "Rückweg gelten wie unter Windows.",
+                 "Note: on macOS/Linux the installer talks to the F1 directly via libusb (no NI driver needed). "
+                 "This path is experimental and not yet tested on the device. Backup and automatic rollback work "
+                 "as on Windows."),
+    "base_saved": ("Re:Edit-Basis gespeichert: %s", "Re:Edit base saved: %s"),
+    "base_fail": ("Re:Edit-Basis konnte nicht gespeichert werden (%s). Re:Edit fragt dann selbst nach NIs Updater.",
+                  "Could not save the Re:Edit base (%s). Re:Edit will then ask for NI's updater itself."),
     "updater_none": ("NIs Device Updater nicht gefunden. Lade 'Device Updater 1.7.0' (DeviceUpdater_170_PC.zip) bei "
                      "Native Instruments herunter und lege die Datei in 'Downloads' oder neben dieses Programm.",
                      "NI's Device Updater not found. Download 'Device Updater 1.7.0' (DeviceUpdater_170_PC.zip) from "
@@ -125,6 +138,9 @@ T = {
              "Done. %s is running. The F1 is now a USB MIDI device (also on the iPad). Change the mapping: Re:Edit."),
     "done_win": ("Windows: Taucht der MIDI-Port nicht auf, F1 kurz abziehen oder den Dienst 'midisrv' neu starten.",
                  "Windows: if the MIDI port does not show up, unplug the F1 briefly or restart the 'midisrv' service."),
+    "done_mac": ("macOS: Der F1 erscheint als MIDI-Gerät in 'Audio-MIDI-Setup'. Fehlt er, F1 kurz abziehen.",
+                 "macOS: the F1 shows up as a MIDI device in 'Audio MIDI Setup'. If it is missing, unplug the F1 "
+                 "briefly."),
     "pick_restore": ("\n  w  NIs Werks-Firmware (Update-Kopie löschen)\n%s\nAuswahl: ",
                      "\n  w  NI factory firmware (delete update copy)\n%s\nChoice: "),
     "no_backups": ("(keine Backups in %s)", "(no backups in %s)"),
@@ -213,34 +229,81 @@ def find_file(name):
     return None
 
 
+MAC_APP_PATTERNS = ("Device*Updater*.app", os.path.join("Device*Updater*", "Device*Updater*.app"))
+
+
 def default_updater_places():
-    """Wo NIs Device Updater (vom Nutzer selbst geladen) ueblicherweise liegt. Es wird nur gelesen."""
+    """Wo NIs Device Updater (vom Nutzer selbst geladen) ueblicherweise liegt. Es wird nur gelesen.
+    Auf dem Mac auch die Programmfassung (Device Updater.app, z. B. aus der geoeffneten DMG unter /Volumes)."""
     home = os.path.expanduser("~")
     out = []
-    for d in _here() + [os.getcwd(), os.path.join(home, "Downloads"), os.path.join(home, "Desktop")]:
+    dirs = _here() + [os.getcwd(), os.path.join(home, "Downloads"), os.path.join(home, "Desktop")]
+    if sys.platform == "darwin":
+        dirs += ["/Applications", os.path.join("/Applications", "Native Instruments")] + glob.glob("/Volumes/*")
+    for d in dirs:
         for pat in ("DeviceUpdater*.zip", "Device*Updater*.zip", "DeviceUpdater.exe",
                     os.path.join("DeviceUpdater*", "DeviceUpdater.exe"),
                     os.path.join("DeviceUpdater*", "*", "DeviceUpdater.exe")):
             for p in sorted(glob.glob(os.path.join(d, pat))):
                 if p not in out and os.path.isfile(p):
                     out.append(p)
+        if sys.platform == "darwin":
+            for pat in MAC_APP_PATTERNS:
+                for p in sorted(glob.glob(os.path.join(d, pat))):
+                    if p not in out and os.path.isdir(p):
+                        out.append(p)
     return out[:12]
 
 
+def load_updater(path, max_files=4000, min_size=50000, max_size=256 << 20):
+    """NI-Original aus Datei (ZIP/EXE/Image, aus_ni_firmware.load_source) oder Ordner (z. B. Device Updater.app):
+    im Ordner werden alle Dateien > 50 KB nach dem F1-Image durchsucht. Nur lesen."""
+    if not os.path.isdir(path):
+        return aus_ni_firmware.load_source(path)
+    n = 0
+    for root, _dirs, files in os.walk(path):
+        for f in sorted(files):
+            p = os.path.join(root, f)
+            try:
+                size = os.path.getsize(p)
+            except OSError:
+                continue
+            if size <= min_size or size > max_size or os.path.islink(p):
+                continue
+            n += 1
+            if n > max_files:
+                break
+            raw = aus_ni_firmware.find_f1_image(_read(p))
+            if raw is not None:
+                return image.pad_to_file(raw)
+    raise ValueError("Kein F1-Image (17CC:1120) in %s gefunden." % os.path.basename(path.rstrip("/\\")))
+
+
 def default_backup_dir():
-    return os.path.join(os.path.expanduser("~"), "Documents", "ReConnect-F1-Backup")
+    return os.path.join(paths.documents_dir(), "ReConnect-F1-Backup")
 
 
-def winio_opener():
-    if sys.platform != "win32":
-        raise F1Error(t("not_windows"))
-    from f1 import winio
-    return winio.open_control()[0]
+def device_opener():
+    """Steuer-Schnittstelle des F1 oeffnen: Windows ueber kf1usb, sonst libusb (f1/transport.py). None = kein F1."""
+    prob = transport.problem()
+    if prob:
+        raise F1Error(prob)
+    return transport.open_control()[0]
+
+
+winio_opener = device_opener        # alter Name (GUI/Tests)
+
+
+def nodev_text():
+    prob = transport.problem()
+    if prob:
+        return prob
+    return t("nodev") if transport.is_windows() else t("nodev_usb")
 
 
 # --------------------------------------------------------------------------------------------- Installer
 class Installer:
-    def __init__(self, opener=winio_opener, backup_dir=None, ask=input, sleep=time.sleep, poll=1.0):
+    def __init__(self, opener=device_opener, backup_dir=None, ask=input, sleep=time.sleep, poll=1.0):
         self.opener, self.ask, self.sleep, self.poll = opener, ask, sleep, poll
         self.backup_dir = backup_dir or default_backup_dir()
         self.on_progress = None                     # GUI: Fortschritt 0..100
@@ -259,15 +322,40 @@ class Installer:
         errs = []
         for c in cands:
             try:
-                self.orig = aus_ni_firmware.load_source(c)
+                self.orig = load_updater(c)
                 self.target = aus_ni_firmware.apply_patch(self.orig, self.patch)
             except (OSError, ValueError, KeyError) as e:
                 errs.append("%s: %s" % (os.path.basename(c), e))
                 continue
             self.updater_path = c
             say("updater_ok", os.path.basename(c), PRODUCT)
+            self.write_base()
             return True
         raise F1Error(t("updater_none") + ("\n" + "\n".join(errs) if errs else ""))
+
+    def write_base(self):
+        """Re:Edit-Basis (Standardbelegung) in den Datenordner legen, falls sie fehlt oder nicht passt.
+        Geschrieben wird nur ein Image mit genau der SHA-256 aus der Patch-Datei. Fehler stoppen nichts."""
+        if self.target is None or known.sha256(self.target) != self.patch.get("ergebnis_sha256") \
+                or known.sha256(self.target) != self.target_sha:
+            return None
+        p = paths.base_image_path()
+        try:
+            if os.path.isfile(p) and _read(p) == self.target:
+                return p
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            tmp = p + ".neu"
+            with open(tmp, "wb") as fh:
+                fh.write(self.target)
+            if _read(tmp) != self.target:
+                os.remove(tmp)
+                raise OSError("Kontrolle nach dem Schreiben fehlgeschlagen")
+            os.replace(tmp, p)
+        except OSError as e:
+            say("base_fail", e)
+            return None
+        say("base_saved", p)
+        return p
 
     def known_list(self, extra=()):
         kn = known.original_only()
@@ -280,7 +368,7 @@ class Installer:
     def _with(self, fn):
         tr = self.opener()
         if tr is None:
-            raise F1Error(t("nodev"))
+            raise F1Error(nodev_text())
         with tr:
             return fn(dfu.Device(tr, sleep=self.sleep, log=lambda m: print(m, flush=True)))
 
@@ -301,7 +389,7 @@ class Installer:
     def ensure_dfu(self):
         m = self.mode()
         if m is None:
-            raise F1Error(t("nodev"))
+            raise F1Error(nodev_text())
         for _ in range(2):                          # nach REVERT kommt der F1 beim ersten ENTER im Laufzeitmodus
             if m == "dfu":
                 break
@@ -507,6 +595,8 @@ class Installer:
             say("done", PRODUCT)
             if sys.platform == "win32":
                 say("done_win")
+            elif sys.platform == "darwin":
+                say("done_mac")
             return True
         say("auto_restore")
         try:
@@ -598,9 +688,11 @@ def main(argv=None, opener=None, ask=input):
         if reconnect_f1_gui is not None and reconnect_f1_gui.available():
             return reconnect_f1_gui.run(sys.modules[__name__], backup_dir, updater, intro)
     say("title", PRODUCT, VERSION)
+    if not transport.is_windows() and opener is None:
+        say("mac_note")
     ok = False
     try:
-        inst = Installer(opener or winio_opener, backup_dir, ask)
+        inst = Installer(opener or device_opener, backup_dir, ask)
         if updater:
             inst.updater_path = updater
         cmd = argv[0] if argv else None

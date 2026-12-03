@@ -6,7 +6,8 @@ Hash hier steht - ausser mit --unbekannt-erlaubt (die Strukturpruefung aus image
 
 Format known_images.json:
   {"images": [{"sha256": "<64 hex>", "name": "<kurzer Name>", "rolle": "original|stufe1|stufe2|...",
-               "quelle": "<Datei/Doku>", "datei": "<nur Rolle stufe4: Pfad des Images relativ zum Projekt>"}]}
+               "quelle": "<Datei/Doku>", "datei": "<nur Rolle stufe4: Pfad des Images relativ zum Datenordner>"}]}
+  Datenordner = paths.data_root(): aus den Quellen der Projektordner, als fertiges Programm Dokumente/ReConnect-F1.
 
 Re:Edit (Stufe 4): Ein Image mit eigener Belegung hat je Belegung einen anderen Hash. Es gilt als bekannt, wenn es
 nachweislich genau ein eingetragenes Stufe-4-Image (Rolle stufe4, Datei vorhanden, Hash stimmt) plus eine gueltige
@@ -18,7 +19,7 @@ import json
 import os
 import re
 
-from . import image
+from . import image, paths
 
 ORIGINAL_SHA256 = "210017e6d1879533612be6b2e950a8a106e8eee1fb3045f48c07cf8190358953"
 ORIGINAL_NAME = "NI-Original FW 0x000B (volle xflash-Ausgabe 0xBE00)"
@@ -92,6 +93,8 @@ def lookup(data, known):
     return lookup_reedit(data, known)
 
 
+# Programmordner (Quellen bzw. <RES> im fertigen Programm): dort liegt tools/reedit. Das Basis-Image dagegen liegt
+# im Datenordner (paths.data_root()).
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
@@ -100,7 +103,8 @@ def lookup_reedit(data, known):
     for h, e in known.items():
         if e.get("rolle") != "stufe4" or not e.get("datei"):
             continue
-        path = os.path.join(PROJECT_ROOT, e["datei"])
+        rel = e["datei"]
+        path = rel if os.path.isabs(rel) else os.path.join(paths.data_root(), *rel.replace("\\", "/").split("/"))
         try:
             with open(path, "rb") as fh:
                 base = fh.read()

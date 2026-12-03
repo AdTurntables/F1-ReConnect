@@ -8,6 +8,7 @@ import os
 import sys
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 import _setup
 from fakef1 import FakeF1
@@ -152,6 +153,50 @@ class InstallerTest(unittest.TestCase):
         i = self.make()
         self.assertFalse(self.run_q(i.restore, p))
         self.assertFalse(self.dev.dnloads())
+
+    def _patch_doc(self):
+        return {"format": 1, "laenge": len(TARGET), "basis_sha256": zi.known.sha256(ORIG),
+                "ergebnis_sha256": zi.known.sha256(TARGET), "abschnitte": [[0, TARGET.hex()]]}
+
+    def test_prepare_writes_reedit_base_into_data_dir(self):
+        src = os.path.join(self.tmp.name, "f1_ni.bin")             # "Updater" = schon ausgeschnittenes NI-Image
+        _setup.write_file(src, ORIG)
+        data = os.path.join(self.tmp.name, "daten")
+        with mock.patch.dict(os.environ, {zi.paths.ENV: data}):
+            base = zi.paths.base_image_path()
+            self.assertTrue(base.startswith(os.path.abspath(data)))
+            i = self.make()
+            i.orig = i.target = None
+            i.patch = self._patch_doc()
+            self.assertTrue(self.run_q(i.prepare, src))
+            self.assertEqual(i.target, TARGET)
+            self.assertEqual(_setup.read_file(base), TARGET)
+            _setup.write_file(base, OTHER)                          # passt nicht -> wird ersetzt
+            self.run_q(i.prepare, src)
+            self.assertEqual(_setup.read_file(base), TARGET)
+            self.assertFalse(os.path.exists(base + ".neu"))
+            i.target_sha = "0" * 64                                 # Hash passt nicht -> nichts schreiben
+            os.remove(base)
+            self.assertIsNone(self.run_q(i.write_base))
+            self.assertFalse(os.path.exists(base))
+        self.assertFalse(self.dev.calls)                            # prepare fasst das Geraet nicht an
+
+    def test_prepare_from_folder(self):
+        app = os.path.join(self.tmp.name, "Device Updater.app", "Contents", "Resources")
+        os.makedirs(app)
+        _setup.write_file(os.path.join(app, "klein.bin"), b"x" * 100)
+        _setup.write_file(os.path.join(app, "firmware.dat"), b"\x00" * 4096 + ORIG + b"\x00" * 4096)
+        with mock.patch.dict(os.environ, {zi.paths.ENV: os.path.join(self.tmp.name, "daten")}):
+            i = self.make()
+            i.target = None
+            i.patch = self._patch_doc()
+            self.assertTrue(self.run_q(i.prepare, os.path.join(self.tmp.name, "Device Updater.app")))
+        self.assertEqual(i.target, TARGET)
+
+    def test_patch_file_found(self):
+        p = zi.find_file(zi.PATCH_NAME)
+        self.assertTrue(p and os.path.isfile(p))
+        self.assertEqual(os.path.basename(os.path.dirname(p)), "firmware")
 
     def test_cli_main_install(self):
         old = zi.LANG

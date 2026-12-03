@@ -1,0 +1,130 @@
+# Baut die Installer von Re:Connect F1 fuer Windows (Setup.exe) und macOS (DMG + ZIP).
+#
+# - Von Hand: Reiter "Actions" -> "release" -> "Run workflow": baut und legt die Dateien als Artefakte ab.
+# - Push eines Tags v* (z. B. v1.0.0-beta1): baut zusaetzlich einen Release-ENTWURF (draft, pre-release) mit den
+#   Dateien und SHA256SUMS.txt. Veroeffentlicht wird er erst von Hand auf GitHub.
+# Die Programme enthalten keine Firmware von Native Instruments (Pruefung in installer/build_programs.py).
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tests
+        run: python -I -m unittest discover -s tests
+      - name: PyInstaller und Pillow
+        run: python -m pip install --disable-pip-version-check pyinstaller pillow
+      - name: Inno Setup sicherstellen
+        shell: pwsh
+        run: |
+          $have = (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -or (Test-Path "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not $have) { choco install innosetup -y --no-progress }
+      - name: Programme und Setup bauen
+        shell: pwsh
+        run: ./installer/build_windows.ps1
+      - name: Setup vorhanden?
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem release/*-Windows-Setup.exe
+          if (-not $f) { throw "Setup.exe fehlt" }
+          $f | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: F1-ReConnect-Windows
+          path: release/*-Windows-Setup.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tests (macOS, nur zur Information)
+        continue-on-error: true
+        run: python -I -m unittest discover -s tests
+      - name: Pillow (Programmsymbole)
+        run: python -m pip install --disable-pip-version-check pillow
+      - uses: actions/cache@v4
+        with:
+          path: installer/mac_vendor
+          key: mac-vendor-${{ hashFiles('installer/make_mac_app.py') }}
+      - name: Mac-Apps und ZIP bauen (laedt python-build-standalone, pyusb, libusb-package mit SHA-256-Pruefung)
+        run: python installer/make_mac_app.py
+      - name: Rauchtest der Apps (mitgeliefertes Python, ohne F1)
+        run: |
+          set -eu
+          export F1_RECONNECT_DATA="$RUNNER_TEMP/f1data" F1_RECONNECT_PACKAGED=1
+          for a in "Re-Connect F1 Installer" "Re-Edit"; do
+            C="dist_mac/$a.app/Contents"
+            plutil -lint "$C/Info.plist"
+            sh -n "$C/MacOS/"*
+            PY="$C/Resources/python-$(uname -m)/bin/python3.12"
+            "$PY" -I -B -c "import usb.core, libusb_package, json, http.server; b = libusb_package.get_libusb1_backend(); print('libusb', b is not None, len(list(usb.core.find(find_all=True, backend=b))), 'USB-Geraete')"
+          done
+          I="dist_mac/Re-Connect F1 Installer.app/Contents"
+          "$I/Resources/python-$(uname -m)/bin/python3.12" -I -B -c "import tkinter; print('tk', tkinter.TkVersion)"
+          set +e
+          "$I/Resources/python-$(uname -m)/bin/python3.12" -I -B "$I/Resources/app/installer/run_installer.py" --cli check --lang en > out.txt 2>&1
+          set -e
+          cat out.txt
+          grep -q "installer 1.0 Beta 1" out.txt
+          if grep -q "Traceback" out.txt; then echo "Absturz im Installer"; exit 1; fi
+          E="dist_mac/Re-Edit.app/Contents"
+          "$E/Resources/python-$(uname -m)/bin/python3.12" -I -B "$E/Resources/app/tools/reedit/reedit_start.py" --kein-browser --port 8766 > reedit.txt 2>&1 &
+          P=$!
+          sleep 6
+          curl -fsS http://127.0.0.1:8766/api/status | tee status.json || { cat reedit.txt; kill $P; exit 1; }
+          kill $P || true
+          grep -q '"plattform": "darwin"' status.json
+      - name: DMG bauen
+        run: sh installer/build_mac_dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: F1-ReConnect-Mac
+          path: |
+            release/*-Mac.dmg
+            release/*-Mac.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tag passt zur Version?
+        run: |
+          v="$(python -c 'import sys; sys.path.insert(0, "installer"); import build_programs as b; print(b.VERSION_TAG)')"
+          test "${GITHUB_REF_NAME}" = "v$v" || { echo "Tag ${GITHUB_REF_NAME} passt nicht zu Version v$v"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - name: Dateien sammeln und Pruefsummen
+        run: python installer/make_release.py --from artifacts --require windows --require dmg --require zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: "Re:Connect F1 1.0 Beta 1"
+          body_path: installer/release_notes_1.0.0-beta1.md
+          draft: true
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            release/F1-ReConnect-*-Windows-Setup.exe
+            release/F1-ReConnect-*-Mac.dmg
+            release/F1-ReConnect-*-Mac.zip
+            release/SHA256SUMS.txt

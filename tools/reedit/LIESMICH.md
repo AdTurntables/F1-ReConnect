@@ -8,20 +8,23 @@ ohne dass ein Rechner läuft.
 
 | System | So geht es |
 |---|---|
-| Windows | **`ReEdit.exe` im Projektordner doppelklicken** (einmal bauen: `python tools/reedit/baue_programm.py`). Eine Verknüpfung auf den Desktop ist möglich, die Datei selbst muss im Ordner bleiben. |
-| macOS | `python3 tools/reedit/baue_programm.py` einmal auf dem Mac ausführen → `ReEdit.app` im Projektordner. Bis dahin: `Re-Edit starten.command` (einmal `chmod +x`). |
-| Ohne Programm | `python -I tools/reedit/reedit.py` (`--browser` = normaler Browser, `--kein-browser` = nur Server) |
+| Windows | Mit dem Setup aus den Releases installiert: Startmenü → **Re-Connect F1** → **Re-Edit**. |
+| macOS | **Re-Edit** aus Programme starten (aus der DMG bzw. ZIP der Releases). Beim ersten Start Rechtsklick → Öffnen (ab macOS 15: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen). |
+| Aus den Quellen | `python -I tools/reedit/reedit.py` (`--browser` = normaler Browser, `--kein-browser` = nur Server). Am Mac auch `Re-Edit starten.command` (einmal `chmod +x`). |
 
 Re:Edit öffnet sich in einem **eigenen Fenster** ohne Adressleiste. Technisch ist das Chrome, Edge oder Brave im
 App-Modus mit eigenem Profil, weil nur diese Browser MIDI können. Schließt du das Fenster, beendet sich Re:Edit.
 Während des Schreibens in den F1 läuft es weiter, bis das Schreiben fertig ist. Ein zweiter Start öffnet nur ein
 weiteres Fenster. Ist kein solcher Browser installiert, öffnet sich der normale Browser (dann ohne Live-Test,
-falls es Safari ist).
+falls es Safari ist: Safari kann kein Web MIDI).
 
-`ReEdit.exe` enthält nur Python und einen Starter. Oberfläche, Vorlagen, Prüfungen und das Flash-Werkzeug liest es aus
-dem Projektordner. Deshalb muss es im Projektordner bleiben, und Änderungen an der Oberfläche brauchen keinen
-Neubau. Neu bauen: `python tools/reedit/baue_programm.py` (braucht `pip install pyinstaller pillow`).
-Voraussetzung ist die Basis-Firmware `work/stage4/f1_stage4_raw.bin`: einmal `python tools/f1_patch/aus_ni_firmware.py DeviceUpdater_170_PC.zip` (siehe README).
+Voraussetzung ist die Basis-Firmware `work/stage4/f1_stage4_raw.bin`. Sie entsteht aus NIs Device Updater
+(`DeviceUpdater_170_PC.zip`, auch am Mac): aus den Quellen einmal
+`python tools/f1_patch/aus_ni_firmware.py DeviceUpdater_170_PC.zip` (siehe README). Die fertigen Programme legen
+`work/` nicht im Programmordner an, sondern in `Dokumente/ReConnect-F1`.
+
+Eigenes Programm aus den Quellen (nur für Entwickler): `python tools/reedit/baue_programm.py` (braucht
+`pip install pyinstaller pillow`). Die Programme der Releases baut `installer/` (siehe `installer/LIESMICH.md`).
 
 ## Bedienen
 
@@ -59,13 +62,15 @@ Voraussetzung ist die Basis-Firmware `work/stage4/f1_stage4_raw.bin`: einmal `py
 |---|---|
 | Speichern (Strg+S) | Belegung als `NAME.reedit.json` |
 | Öffnen | `.reedit.json` laden oder eine Firmware `.bin` öffnen: Die Belegung wird aus dem Image gelesen |
-| Vom F1 lesen | nur Windows: liest die Belegung direkt aus dem angeschlossenen F1 (Update-Modus, Upload, Neustart; schreibt nichts) |
+| Vom F1 lesen | liest die Belegung direkt aus dem angeschlossenen F1 (Update-Modus, Upload, Neustart; schreibt nichts). Am Mac experimentell |
 | Firmware-Datei | `ReEdit_NAME.bin` = geprüfte Stufe-4-Basis + deine Tabelle |
-| In den F1 schreiben | nur Windows (NI-Treiber `kf1usb`): Datei prüfen → Update-Modus → schreiben → Kontroll-Upload mit Vergleich → Neustart |
+| In den F1 schreiben | Datei prüfen → Update-Modus → schreiben → Kontroll-Upload mit Vergleich → Neustart. Windows über NIs Treiber `kf1usb`, Mac über libusb (experimentell) |
 
-Auf dem Mac erzeugst du die Firmware-Datei und schreibst sie unter Windows. Dafür gibt es zwei Wege: Re:Edit
-„Öffnen“ → „In den F1 schreiben“ oder `f1dfu download DATEI --schreiben-freigegeben`. Den Weg über den Mac
-(libusb) gibt es noch nicht.
+Am Mac läuft das Lesen und Schreiben über libusb, ohne Treiber. **Das ist experimentell und am Gerät noch nicht
+getestet.** Sicherer Weg: am Mac die Firmware-Datei erzeugen und unter Windows schreiben (Re:Edit „Öffnen“ →
+„In den F1 schreiben“ oder `f1dfu download DATEI --schreiben-freigegeben`).
+
+**USB nie trennen, während geschrieben wird.** Den F1 direkt am Rechner anschließen (kein Hub).
 
 Sicherheit: `f1dfu` nimmt eine Re:Edit-Datei nur an, wenn sie Byte für Byte der geprüften Basis plus einer gültigen
 Tabelle entspricht. Jede andere Änderung wird abgelehnt. Der Rückweg zum NI-Original steht in

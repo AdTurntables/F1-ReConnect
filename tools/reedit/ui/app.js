@@ -506,7 +506,9 @@ function globalPanel() {
   if (fl) {
     h += `<div class="card"><h3>System</h3>
       <div class="row"><label>Basis</label><span class="help" style="margin:0">${fl.basis ? "✓ " : "✗ "}${esc(fl.basis_info)}</span></div>
-      <div class="row"><label>Flashen</label><span class="help" style="margin:0">${fl.flashen ? "✓ möglich (Windows, NI-Treiber)" : esc(fl.flashen_grund)}</span></div></div>`;
+      <div class="row"><label>Flashen</label><span class="help" style="margin:0">${fl.flashen ? "✓ möglich (" + esc(fl.flashen_info || "") + ")" : esc(fl.flashen_grund)}</span></div>
+      ${fl.datenordner ? `<div class="row"><label>Datenordner</label><span class="help" style="margin:0"><code>${esc(fl.datenordner)}</code></span></div>` : ""}
+      ${fl.basis ? "" : '<div class="row"><button class="btn" data-act="basis">Basis-Firmware einrichten …</button></div>'}</div>`;
   }
   return h;
 }
@@ -637,6 +639,7 @@ function canon(m) {                   /* Vergleich ohne Beschreibung o. Ä. */
 function action(a) {
   const L = effLayer();
   if (a === "back") return select(null);
+  if (a === "basis") return openBase();
   if (a === "load-imf1") { loadMapping(structuredClone(S.imF1.belegung)); return toast("Belegung aus dem F1 übernommen: " + (S.imF1.belegung.name || "")); }
   if (a === "local-on") { S.map.lokale_leds = true; changed(); return toast("Tasten leuchten jetzt selbst. Farbe bzw. Helligkeit je Taste einstellbar."); }
   if (a === "shift-off") { S.map.shift_umschalter = false; setLayer(0, false); changed(); updateLayerSeg(); return; }
@@ -805,15 +808,18 @@ async function openFlash() {
   let h = `<p>Belegung <b>„${esc(S.map.name || "Ohne Namen")}“</b>${S.map.shift_umschalter ? " · SHIFT-Ebene" : ""}${S.map.lokale_leds ? " · Tasten leuchten selbst" : ""}</p>`;
   if (!chk.ok) h += `<div class="msg err">Belegung ungültig: ${esc(chk.fehler)}</div>`;
   if (!st.basis) h += `<div class="msg err">${esc(st.basis_info)}</div>`;
+  if (st.flashen && st.flashen_experimentell) h += `<div class="msg warn">Experimentell: Flashen ${st.plattform === "darwin" ? "auf dem Mac" : "auf diesem System"} (${esc(st.flashen_info || "libusb")}) ist am Gerät noch nicht getestet. Sicherer Weg: Firmware-Datei erzeugen und unter Windows schreiben.</div>`;
   if (cf.length) h += `<div class="msg warn">${cf.length} doppelte Belegung(en) – siehe Übersicht. Schreiben geht trotzdem.</div>`;
   foot.innerHTML = "";
   const close = `<button class="btn ghost" id="flClose">Schließen</button>`;
   if (!st.flashen) {
     h += `<div class="msg warn">${esc(st.flashen_grund)}</div>
-      <p class="help">Die Firmware-Datei kannst du hier erzeugen und dann unter Windows mit Re:Edit („Öffnen“ → Datei → „In den F1 schreiben“) oder mit <code>f1dfu download DATEI --schreiben-freigegeben</code> schreiben.</p>`;
-    foot.innerHTML = close + `<button class="btn primary" id="flImg" ${chk.ok && st.basis ? "" : "disabled"}>Firmware-Datei erzeugen</button>`;
+      <p class="help">Die Firmware-Datei kannst du hier erzeugen und dann auf einem Rechner schreiben, auf dem Re:Edit flashen kann (Windows mit NI-Treiber; Mac mit Re:Edit, experimentell): „Öffnen“ → Datei → „In den F1 schreiben“, oder mit <code>f1dfu download DATEI --schreiben-freigegeben</code>.</p>`;
+    foot.innerHTML = close + (st.basis ? "" : `<button class="btn" id="flBase">Basis-Firmware einrichten …</button>`) +
+      `<button class="btn primary" id="flImg" ${chk.ok && st.basis ? "" : "disabled"}>Firmware-Datei erzeugen</button>`;
     body.innerHTML = h; d.showModal();
     $("#flClose").onclick = () => d.close();
+    if ($("#flBase")) $("#flBase").onclick = () => { d.close(); openBase(); };
     if ($("#flImg")) $("#flImg").onclick = () => { d.close(); makeImage(); };
     return;
   }
@@ -822,9 +828,11 @@ async function openFlash() {
     <label class="check"><input type="checkbox" id="flOk"><span>Ich weiß, dass die Firmware des F1 neu geschrieben wird. Zurück zum NI-Original geht jederzeit (docs/ANLEITUNG_FLASHEN.md, Abschnitt 6).</span></label>
     <div class="flashlog hidden" id="flLog"></div><div id="flRes"></div>`;
   body.innerHTML = h;
-  foot.innerHTML = close + `<button class="btn primary" id="flGo" disabled>Jetzt schreiben</button>`;
+  foot.innerHTML = close + (st.basis ? "" : `<button class="btn" id="flBase">Basis-Firmware einrichten …</button>`) +
+    `<button class="btn primary" id="flGo" disabled>Jetzt schreiben</button>`;
   d.showModal();
   $("#flClose").onclick = () => d.close();
+  if ($("#flBase")) $("#flBase").onclick = () => { d.close(); openBase(); };
   $("#flOk").onchange = e => { $("#flGo").disabled = !(e.target.checked && chk.ok && st.basis); };
   $("#flGo").onclick = startFlash;
 }
@@ -886,6 +894,72 @@ async function openRead() {
     };
     poll();
   };
+}
+
+/* ============================================================ Basis-Firmware einrichten */
+/* Die Basis (Re:Connect F1 Stufe 4) entsteht beim Nutzer aus NIs Device Updater + Patch-Datei. Re:Edit sucht ihn beim
+   Start selbst (Downloads, Schreibtisch, neben dem Programm); sonst wählt man die Datei hier aus. */
+function updateSubtitle() {
+  const st = S.status || {};
+  $("#subtitle").textContent = "Traktor Kontrol F1 · Firmware Stufe 4" +
+    (!st.basis ? " · Basis-Firmware fehlt" : !st.flashen ? " · Flashen hier nicht möglich" : st.flashen_experimentell ? " · Flashen experimentell" : "");
+  $("#btnRead").classList.toggle("hidden", !st.flashen);
+}
+async function refreshStatus() {
+  S.status = await apiJson("/api/status");
+  updateSubtitle();
+  if (!S.sel) renderInsp();
+  return S.status;
+}
+async function checkBase() {
+  let st = S.status;
+  if (st.basis_suche === "sucht") {
+    toast("Basis-Firmware wird aus NIs Device Updater eingerichtet …", 4000);
+    for (let i = 0; i < 240 && st.basis_suche === "sucht"; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      st = await refreshStatus();
+    }
+  }
+  if (st.basis) return toast(st.basis_meldung || "Basis-Firmware ist eingerichtet.", 5000);
+  openBase();
+}
+function openBase() {
+  const d = $("#dlgBase"), body = $("#baseBody"), foot = $("#baseFoot");
+  const st = S.status || {};
+  const mb = Math.round((st.max_upload || 314572800) / 1048576);
+  body.innerHTML = `<p>Re:Edit baut seine Firmware aus <b>NIs eigener Firmware</b> für den F1. Die steckt im kostenlosen
+      <b>Traktor Kontrol F1 Device Updater 1.7.0</b> von Native Instruments für Windows (<code>DeviceUpdater_170_PC.zip</code>).
+      Die ZIP-Datei funktioniert auch auf dem Mac – sie wird nur gelesen, nicht ausgeführt.</p>
+    <ol class="help" style="margin:6px 0 10px 18px;padding:0">
+      <li>Device Updater 1.7.0 für Windows bei Native Instruments herunterladen (Seite „Traktor Kontrol F1 – Updates“).</li>
+      <li>Die ZIP-Datei (oder die darin enthaltene <code>DeviceUpdater.exe</code>) hier auswählen.</li>
+    </ol>
+    <p class="help">Re:Edit prüft NIs Firmware (SHA-256), wendet die eigenen Änderungen an und legt das Ergebnis im Datenordner ab:
+      <code>${esc(st.datenordner || "")}</code>. Die ausgewählte Datei wird nicht dauerhaft gespeichert. Höchstens ${mb} MB.</p>
+    ${st.basis_meldung && !st.basis ? `<div class="msg warn">${esc(st.basis_meldung)}</div>` : ""}
+    <div id="baseRes"></div>`;
+  foot.innerHTML = `<button class="btn ghost" id="baseClose">Später</button><button class="btn primary" id="basePick">Datei auswählen …</button>`;
+  d.showModal();
+  $("#baseClose").onclick = () => d.close();
+  $("#basePick").onclick = () => $("#baseIn").click();
+  $("#baseIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) uploadBase(f, mb); };
+}
+async function uploadBase(f, mb) {
+  const res = $("#baseRes");
+  if (f.size > mb * 1048576) { res.innerHTML = `<div class="msg err">Datei zu groß (${Math.round(f.size / 1048576)} MB). Erwartet wird NIs Device Updater.</div>`; return; }
+  $("#basePick").disabled = true; $("#baseClose").disabled = true;
+  res.innerHTML = `<div class="msg">„${esc(f.name)}“ wird geprüft …</div>`;
+  let j;
+  try {
+    const r = await api("/api/basis", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Dateiname": encodeURIComponent(f.name).slice(0, 120) }, body: f });
+    j = await r.json().catch(() => ({ ok: false, fehler: "HTTP " + r.status }));
+  } catch (e) { j = { ok: false, fehler: e.message }; }
+  $("#basePick").disabled = false; $("#baseClose").disabled = false;
+  if (!j.ok) { res.innerHTML = `<div class="msg err">Nicht eingerichtet: ${esc(j.fehler || "unbekannter Fehler")}</div>`; return; }
+  res.innerHTML = `<div class="msg ok">Fertig: ${esc(j.basis_info || "Basis-Firmware eingerichtet")}.</div>`;
+  $("#baseClose").textContent = "Schließen"; $("#basePick").classList.add("hidden");
+  await refreshStatus();
+  toast("Basis-Firmware eingerichtet – Firmware-Datei und Schreiben sind jetzt möglich.", 5000);
 }
 
 /* ============================================================ Live-Test (Web MIDI) */
@@ -1019,8 +1093,8 @@ async function init() {
   S.map = mergeDefault(m || (S.imF1 ? structuredClone(S.imF1.belegung) : structuredClone(def)));
   if (S.imF1) S.imF1.belegung = mergeDefault(S.imF1.belegung);
   S.dirty = false;
-  if (!st.basis) toast("Basis-Firmware fehlt – erst tools/f1_patch/stage4/build_all.py ausführen.", 7000);
-  $("#subtitle").textContent = "Traktor Kontrol F1 · Firmware Stufe 4" + (st.flashen ? "" : " · Flashen nur unter Windows");
+  updateSubtitle();
+  if (!st.basis) checkBase();
   /* Lebenszeichen: im eigenen Fenster beendet sich Re:Edit, wenn das Fenster zu ist */
   const ping = () => { fetch("/api/ping", { headers: { "X-ReEdit": "1" } }).catch(() => {}); checkImF1().catch(() => {}); };
   ping(); setInterval(ping, 5000);

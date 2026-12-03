@@ -91,6 +91,45 @@ class GuardTest(unittest.TestCase):
         self.assertFalse(os.path.exists(p))
 
 
+    def test_data_dir_from_environment(self):
+        with tmpdir() as d:
+            data = os.path.join(d, "daten")
+            os.makedirs(data)
+            with mock.patch.dict(os.environ, {"F1_RECONNECT_DATA": data}):
+                self.assertTrue(f1dfu.inside_project(os.path.join(data, "x.bin")))
+                self.assertFalse(f1dfu.inside_project(os.path.join(_setup.ROOT, "work", "x.bin")))
+                rc, _ = run(["upload", os.path.join(_setup.ROOT, "work", "f1_nie_angelegt.bin")])
+            self.assertIn(os.path.abspath(data), str(rc))
+
+
+class DeviceMessagesTest(unittest.TestCase):
+    """open_device ueber f1/transport.py: Windows-Text unveraendert, sonst libusb-Hinweise."""
+
+    def test_missing_pyusb_message(self):
+        with mock.patch.object(f1dfu.transport, "problem", lambda: "pyusb fehlt / missing"):
+            with self.assertRaises(SystemExit) as cm:
+                f1dfu.open_device()
+        self.assertIn("pyusb", str(cm.exception.code))
+
+    def test_no_device_messages(self):
+        for win, text in ((True, "kf1usb"), (False, "libusb")):
+            with mock.patch.object(f1dfu.transport, "problem", lambda: None), \
+                    mock.patch.object(f1dfu.transport, "is_windows", lambda w=win: w), \
+                    mock.patch.object(f1dfu.transport, "open_control", lambda: (None, [])), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    f1dfu.open_device()
+            self.assertIn(text, str(cm.exception.code))
+
+    def test_diag_lists_connected_devices(self):
+        f = FakeF1()
+        with mock.patch.object(f1dfu.transport, "is_windows", lambda: False), \
+                mock.patch.object(f1dfu.transport, "device_revisions", lambda: [(0x1120, 0x000B, "USB 17cc:1120")]):
+            rc, out = run(["diag"], device=f)
+        self.assertIn("angeschlossen: 17cc:1120 (Laufzeit) bcdDevice 0x000b", out)
+        self.assertIn("normaler Betrieb", out)
+
+
 class WithFakeDeviceTest(unittest.TestCase):
     def test_download_known_image(self):
         raw = make_raw(seed=5)
