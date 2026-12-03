@@ -48,6 +48,8 @@ header {
 .seg.small button { padding: 3px 10px; font-size: 12.5px; }
 .spacer { flex: 1; }
 .actions { display: flex; gap: 8px; align-items: center; }
+.seg.lang { margin-left: 4px; }
+.seg.lang button { padding: 3px 8px; font-size: 12px; letter-spacing: .02em; }
 .btn {
   display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line2); background: var(--panel2);
   padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 550; font-size: 13px; white-space: nowrap;

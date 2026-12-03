@@ -28,6 +28,9 @@ Eigenes Programm aus den Quellen (nur für Entwickler): `python tools/reedit/bau
 
 ## Bedienen
 
+- **Sprache:** Deutsch oder Englisch, Umschalter **DE | EN** oben rechts. Beim ersten Start gilt die Sprache des
+  Browsers bzw. Systems; die Wahl bleibt gespeichert.
+
 - **Element anklicken.** Rechts erscheinen die Einstellungen. Esc oder „Übersicht“ führt zurück zu den
   Grundeinstellungen.
 - **Einfach:** Für jedes Element wählst du, was es sendet (Note, CC, Programmwechsel oder nichts), die Nummer und

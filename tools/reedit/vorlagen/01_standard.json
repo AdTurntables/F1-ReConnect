@@ -1,6 +1,7 @@
 {
  "format": 1,
  "name": "Standard (Stufe 2/3)",
+ "name_en": "Standard (stage 2/3)",
  "shift_umschalter": false,
  "lokale_leds": false,
  "anzeige": {
@@ -814,7 +815,8 @@
    }
   ]
  },
- "beschreibung": "Genau wie Stufe 2/3: Noten 36-66, Knoepfe CC 20-23, Fader CC 24-27, Encoder CC 16 relativ. Passt zum djay-Mapping.",
+ "beschreibung": "Genau wie Stufe 2/3: Noten 36-66, Knöpfe CC 20-23, Fader CC 24-27, Encoder CC 16 relativ. Passt zum djay-Mapping.",
+ "beschreibung_en": "Exactly like stage 2/3: notes 36-66, knobs CC 20-23, faders CC 24-27, encoder CC 16 relative. Matches the djay mapping.",
  "pad_baenke": false,
  "baenke": [
   {

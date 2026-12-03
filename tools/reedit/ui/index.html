@@ -11,26 +11,29 @@
 <header>
   <div class="brand">
     <span class="logo">Re<b>:</b>Edit</span>
-    <span class="sub" id="subtitle">Traktor Kontrol F1 · Firmware Stufe 4</span>
+    <span class="sub" id="subtitle" data-i18n="sub.base">Traktor Kontrol F1 · Firmware Stufe 4</span>
   </div>
-  <div class="seg" id="modeSeg" role="tablist" aria-label="Einstellungsebene">
-    <button data-mode="einfach" class="on">Einfach</button>
-    <button data-mode="experte">Experte</button>
+  <div class="seg" id="modeSeg" role="tablist" aria-label="Einstellungsebene" data-i18n-aria="mode.aria">
+    <button data-mode="einfach" class="on" data-i18n="mode.simple">Einfach</button>
+    <button data-mode="experte" data-i18n="mode.expert">Experte</button>
   </div>
   <div class="spacer"></div>
   <div class="actions">
-    <button class="btn midi-btn" id="midiChip" title="F1 per MIDI verbinden: Tasten am Gerät leuchten im Bild mit, das Tastenlicht am F1 funktioniert">
+    <button class="btn midi-btn" id="midiChip" data-i18n-title="midi.title" title="F1 per MIDI verbinden: Tasten am Gerät leuchten im Bild mit, das Tastenlicht am F1 funktioniert">
       <span class="dot"></span><span id="midiTxt">F1 verbinden</span></button>
-    <button class="btn ghost" id="btnOpen" title="Belegung (.reedit.json) oder Firmware (.bin) öffnen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Öffnen</button>
-    <button class="btn ghost hidden" id="btnRead" title="Belegung direkt aus dem angeschlossenen F1 lesen (nur lesen)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v6m0 0-3-3m3 3 3-3"/></svg>Vom F1 lesen</button>
-    <button class="btn ghost" id="btnSave" title="Belegung als .reedit.json speichern">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg>Speichern</button>
-    <button class="btn" id="btnImage" title="Firmware-Datei mit dieser Belegung erzeugen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Firmware-Datei</button>
-    <button class="btn primary" id="btnFlash" title="Belegung in den F1 schreiben">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>In den F1 schreiben</button>
+    <button class="btn ghost" id="btnOpen" data-i18n-title="btn.open.title" title="Belegung (.reedit.json) oder Firmware (.bin) öffnen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="btn.open">Öffnen</span></button>
+    <button class="btn ghost hidden" id="btnRead" data-i18n-title="btn.read.title" title="Belegung direkt aus dem angeschlossenen F1 lesen (nur lesen)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v6m0 0-3-3m3 3 3-3"/></svg><span data-i18n="btn.read">Vom F1 lesen</span></button>
+    <button class="btn ghost" id="btnSave" data-i18n-title="btn.save.title" title="Belegung als .reedit.json speichern">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span data-i18n="btn.save">Speichern</span></button>
+    <button class="btn" id="btnImage" data-i18n-title="btn.image.title" title="Firmware-Datei mit dieser Belegung erzeugen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span data-i18n="btn.image">Firmware-Datei</span></button>
+    <button class="btn primary" id="btnFlash" data-i18n-title="btn.flash.title" title="Belegung in den F1 schreiben">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="btn.flash">In den F1 schreiben</span></button>
+    <div class="seg small lang" id="langSeg" role="group" aria-label="Sprache" data-i18n-aria="lang.aria" data-i18n-title="lang.title" title="Sprache der Oberfläche">
+      <button data-lang="de">DE</button><button data-lang="en">EN</button>
+    </div>
   </div>
   <input type="file" id="fileIn" accept=".json,.bin,application/json" class="hidden">
 </header>
@@ -38,30 +41,30 @@
 <main>
   <section class="stage" id="stage">
     <div class="stage-bar">
-      <span class="lbl">Ebene</span>
+      <span class="lbl" data-i18n="stage.layer">Ebene</span>
       <div class="seg small" id="layerSeg">
-        <button data-layer="0" class="on">Normal</button>
-        <button data-layer="1">Mit SHIFT</button>
+        <button data-layer="0" class="on" data-i18n="layer.normal">Normal</button>
+        <button data-layer="1" data-i18n="layer.shift">Mit SHIFT</button>
       </div>
-      <span class="lbl hidden" id="bankLbl">Pad-Bank</span>
-      <div class="seg small hidden" id="bankSeg" title="Bank 1–4 der Pads (am F1: SHIFT halten + Encoder drehen)">
+      <span class="lbl hidden" id="bankLbl" data-i18n="stage.bank">Pad-Bank</span>
+      <div class="seg small hidden" id="bankSeg" data-i18n-title="stage.bank.title" title="Bank 1–4 der Pads (am F1: SHIFT halten + Encoder drehen)">
         <button data-bank="0" class="on">1</button><button data-bank="1">2</button><button data-bank="2">3</button><button data-bank="3">4</button>
       </div>
-      <label class="toggle"><input type="checkbox" id="showMap" checked><span class="sw"></span>Belegung zeigen</label>
-      <label class="toggle"><input type="checkbox" id="showLed" checked><span class="sw"></span>Licht-Vorschau</label>
+      <label class="toggle"><input type="checkbox" id="showMap" checked><span class="sw"></span><span data-i18n="stage.showMap">Belegung zeigen</span></label>
+      <label class="toggle"><input type="checkbox" id="showLed" checked><span class="sw"></span><span data-i18n="stage.showLed">Licht-Vorschau</span></label>
     </div>
     <div class="device-wrap"><svg id="device" viewBox="-4 -4 128 302" role="img" aria-label="Traktor Kontrol F1"></svg></div>
-    <div class="stage-hint" id="stageHint">Element anklicken, um es zu belegen.</div>
+    <div class="stage-hint" id="stageHint" data-i18n="stage.hint">Element anklicken, um es zu belegen.</div>
   </section>
 
   <aside>
     <div class="insp" id="insp"></div>
     <div class="monitor collapsed" id="monitor">
       <div class="mh">
-        <strong style="color:var(--text)">Live-Test</strong>
+        <strong style="color:var(--text)" data-i18n="mon.title">Live-Test</strong>
         <span id="monTxt">F1 anschließen und MIDI verbinden: Tasten am Gerät leuchten hier mit.</span>
         <button class="btn ghost" id="btnMidi" style="padding:3px 9px">Verbinden</button>
-        <button class="btn ghost" id="btnMon" style="padding:3px 9px">Protokoll</button>
+        <button class="btn ghost" id="btnMon" style="padding:3px 9px" data-i18n="mon.log">Protokoll</button>
       </div>
       <div class="mlog" id="mlog"></div>
     </div>
@@ -69,13 +72,13 @@
 </main>
 
 <dialog id="dlgFlash">
-  <div class="dlg-h"><h2>In den F1 schreiben</h2></div>
+  <div class="dlg-h"><h2 data-i18n="dlg.flash">In den F1 schreiben</h2></div>
   <div class="dlg-b" id="flashBody"></div>
   <div class="dlg-f" id="flashFoot"></div>
 </dialog>
 
 <dialog id="dlgBase">
-  <div class="dlg-h"><h2>Basis-Firmware einrichten</h2></div>
+  <div class="dlg-h"><h2 data-i18n="dlg.base">Basis-Firmware einrichten</h2></div>
   <div class="dlg-b" id="baseBody"></div>
   <div class="dlg-f" id="baseFoot"></div>
   <input type="file" id="baseIn" accept=".zip,.exe,.bin" class="hidden">
@@ -84,10 +87,11 @@
 <dialog id="dlgConfirm">
   <div class="dlg-h"><h2 id="cfTitle"></h2></div>
   <div class="dlg-b" id="cfBody"></div>
-  <div class="dlg-f"><button class="btn ghost" id="cfNo">Abbrechen</button><button class="btn primary" id="cfYes">OK</button></div>
+  <div class="dlg-f"><button class="btn ghost" id="cfNo" data-i18n="dlg.cancel">Abbrechen</button><button class="btn primary" id="cfYes">OK</button></div>
 </dialog>
 
 <div class="toast" id="toast"></div>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

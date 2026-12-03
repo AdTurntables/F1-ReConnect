@@ -287,8 +287,8 @@ class CanFlashTest(unittest.TestCase):
             self.assertIn("ohne USB-Hub", reedit.not_found_text())
 
 
-class ServerTest(DataDirCase):
-    """Server auf einem freien Port (nur 127.0.0.1): Status und Upload der Device-Updater-Datei."""
+class ServerCase(DataDirCase):
+    """Server auf einem freien Port (nur 127.0.0.1)."""
     def setUp(self):
         super().setUp()
         self.srv = reedit.ThreadingHTTPServer(("127.0.0.1", 0), reedit.Handler)
@@ -326,6 +326,10 @@ class ServerTest(DataDirCase):
         d = os.path.join(self.data, "work", "tmp")
         return os.listdir(d) if os.path.isdir(d) else []
 
+
+
+class ServerTest(ServerCase):
+    """Status und Upload der Device-Updater-Datei."""
     def test_status_without_base(self):
         st, j = self.req("GET", "/api/status")
         self.assertEqual(st, 200)
@@ -377,6 +381,177 @@ class ServerTest(DataDirCase):
                            {"Content-Type": "application/json"})
         self.assertEqual(st, 200)
         self.assertEqual(img, reedit.base_image()[0])             # Standardbelegung = Basis
+
+
+class LanguageTest(unittest.TestCase):
+    """Zweisprachige Meldungen (de/en) aus f1cfg und reedit; str(e) bleibt deutsch."""
+    def bad(self, **kw):
+        m = f1cfg.default_mapping()
+        m["tasten"]["enc_push"]["ebene"][1]["kanal"] = 17
+        m.update(kw)
+        return m
+
+    def test_cfg_error_both_languages(self):
+        with self.assertRaises(f1cfg.CfgError) as cm:
+            f1cfg.encode(self.bad())
+        e = cm.exception
+        self.assertEqual(str(e), e.de)
+        self.assertEqual(e.text("de"), "Encoder drücken Ebene 2 Kanal: 17 liegt nicht in 1..16")
+        self.assertEqual(e.text("en"), "Encoder push layer 2 channel: 17 is not in 1..16")
+        for m, de, en in (({"tasten": {"pad17": {}}}, "unbekannte Taste", "unknown button"),
+                          ({"format": 9}, "unbekanntes Format", "unknown format"),
+                          ({"regler": {"knob1": {"ebene": [{"typ": "note"}, {}]}}}, "nicht erlaubt", "not allowed"),
+                          ({"encoder": {"ebene": [{"typ": "cc", "modus": "x"}, {}]}}, "unbekannt", "unknown mode"),
+                          ({"baenke": []}, "genau 3 Einträge", "exactly 3 entries")):
+            with self.assertRaises(f1cfg.CfgError, msg=str(m)) as cm:
+                f1cfg.encode(m)
+            self.assertIn(de, str(cm.exception))
+            self.assertIn(en, cm.exception.text("en"))
+
+    def test_validate_and_decode_both_languages(self):
+        t = bytearray(f1cfg.default_table())
+        t[5] = 0x80
+        t[f1cfg.O_ENC + 2] = 3
+        p = f1cfg.validate(bytes(t))
+        self.assertEqual(p, ["unbekannte Flags 0x80", "Encoder Ebene 1 ungültig"])     # Liste deutscher Texte
+        self.assertEqual([x.en for x in p], ["unknown flags 0x80", "Encoder layer 1 invalid"])
+        with self.assertRaises(f1cfg.CfgError) as cm:
+            f1cfg.decode(bytes(t))
+        self.assertEqual(cm.exception.text("en"), "unknown flags 0x80; Encoder layer 1 invalid")
+        self.assertEqual(f1cfg.validate(b"x")[0].en, "Table has 1 instead of %d bytes" % f1cfg.CFG_SIZE)
+
+    def test_lang_of(self):
+        for v, want in ((None, "de"), ("", "de"), ("de", "de"), ("en", "en"), ("EN-us", "en"), ("fr", "de")):
+            self.assertEqual(reedit.lang_of(v), want, v)
+
+    def test_server_texts(self):
+        with mock.patch.object(reedit, "windows", return_value=False), \
+                mock.patch.object(reedit, "is_mac", return_value=True), \
+                mock.patch.object(reedit, "_transport", return_value=None):
+            self.assertIn("Windows flashen", reedit.can_flash()[1])
+            self.assertIn("Writing to the F1 on the Mac", reedit.can_flash("en")[1])
+            self.assertIn("Reading from the F1 on the Mac", reedit.can_flash("en", lesen=True)[1])
+            self.assertIn("Lesen aus dem F1 auf dem Mac", reedit.can_flash("de", lesen=True)[1])
+            self.assertIn("experimental", reedit.flash_info("en"))
+            self.assertIn("without a USB hub", reedit.not_found_text("en"))
+        self.assertEqual(reedit.ext_text("Ergebnis stimmt nicht (SHA-256 abc).", "en"), "Result does not match (SHA-256 abc).")
+        self.assertEqual(reedit.ext_text("Ergebnis stimmt nicht (SHA-256 abc).", "de"), "Ergebnis stimmt nicht (SHA-256 abc).")
+        self.assertEqual(reedit.ext_text("etwas Unbekanntes", "en"), "etwas Unbekanntes")
+
+    def test_templates_have_both_languages(self):
+        files = sorted(f for f in os.listdir(reedit.PRESETS) if f.endswith(".json"))
+        self.assertTrue(files)
+        for f in files:
+            with open(os.path.join(reedit.PRESETS, f), encoding="utf-8") as fh:
+                m = json.load(fh)
+            for k in ("name", "beschreibung", "name_en", "beschreibung_en"):
+                self.assertTrue(isinstance(m.get(k), str) and m[k].strip(), "%s: %s" % (f, k))
+            plain = {k: v for k, v in m.items() if not k.endswith("_en")}
+            self.assertEqual(f1cfg.encode(m), f1cfg.encode(plain), f)       # Zusatzfelder stoeren die Pruefung nicht
+            self.assertTrue(m["name_en"].isascii() and len(m["name_en"]) <= 23, f)   # wird ggf. in den F1 geschrieben
+
+    def test_base_name(self):
+        names = [e["name"] for e in known.load().values() if e.get("rolle") == "stufe4"]
+        self.assertTrue(names)
+        for n in names:
+            self.assertEqual(reedit.base_name(n, "de"), n)
+            en = reedit.base_name(n, "en")
+            self.assertNotEqual(en, n, "englischer Name fehlt fuer: %s" % n)
+            self.assertNotIn("Stufe", en)
+        self.assertEqual(reedit.base_name("unbekannt", "en"), "unbekannt")
+
+
+class FlashJobLanguageTest(DataDirCase):
+    def run_job(self, lang):
+        job = reedit.FlashJob(b"\x00" * 16, "X", lang=lang)
+        with mock.patch.object(reedit, "run_f1dfu", return_value=(2, "Datei abgelehnt (roh)")):
+            job.run()
+        return job
+
+    def test_log_language_and_raw_output(self):
+        de, en = self.run_job("de"), self.run_job("en")
+        self.assertEqual((de.state, en.state), ("fehler", "fehler"))
+        self.assertTrue(any("FEHLER: Datei nicht zulässig (prüfen = 2)" in x for x in de.log), de.log)
+        self.assertTrue(any("ERROR: File not allowed (check = 2), nothing sent." in x for x in en.log), en.log)
+        self.assertTrue(any("Firmware file " in x for x in en.log), en.log)
+        self.assertTrue(any("Firmware-Datei " in x for x in de.log), de.log)
+        for job in (de, en):                                     # f1dfu-Ausgabe bleibt roh
+            self.assertTrue(any("$ f1dfu pruefen" in x for x in job.log))
+            self.assertTrue(any(x.endswith("    Datei abgelehnt (roh)") for x in job.log))
+
+
+class ServerLanguageTest(ServerCase):
+    """Dieselben Endpunkte mit X-ReEdit-Lang: en (englisch) und ohne Header (deutsch)."""
+    EN = {"X-ReEdit-Lang": "en"}
+
+    def bad_mapping(self):
+        m = f1cfg.default_mapping()
+        m["tasten"]["pad1"]["ebene"][0]["nummer"] = 200
+        return json.dumps(m).encode()
+
+    def test_pruefen_both_languages(self):
+        st, j = self.req("POST", "/api/pruefen", self.bad_mapping())
+        self.assertEqual(st, 200)
+        self.assertEqual(j["fehler"], "Pad 1 Ebene 1 Nummer: 200 liegt nicht in 0..127")
+        st, j = self.req("POST", "/api/pruefen", self.bad_mapping(), self.EN)
+        self.assertEqual(j["fehler"], "Pad 1 layer 1 number: 200 is not in 0..127")
+        st, j = self.req("POST", "/api/image", self.bad_mapping(), self.EN)
+        self.assertEqual(st, 409)                               # ohne Basis zuerst die Basis-Meldung
+        self.assertIn("base firmware", j["fehler"])
+
+    def test_status_and_errors_english(self):
+        st, j = self.req("GET", "/api/status", headers=self.EN)
+        self.assertEqual(st, 200)
+        self.assertEqual(j["sprache"], "en")
+        self.assertIn("The base firmware is still missing", j["basis_info"])
+        st, j = self.req("GET", "/api/status")
+        self.assertEqual(j["sprache"], "de")
+        self.assertIn("Die Basis-Firmware fehlt", j["basis_info"])
+        self.assertEqual(self.req("POST", "/api/gibtsnicht", b"{}", self.EN)[1]["fehler"], "unknown")
+        self.assertEqual(self.req("POST", "/api/gibtsnicht", b"{}")[1]["fehler"], "unbekannt")
+        self.assertEqual(self.req("GET", "/gibtsnicht.js", headers=self.EN)[1]["fehler"], "not found")
+        self.assertEqual(self.req("GET", "/api/im_f1", headers=self.EN)[1]["fehler"], "nothing known yet")
+        st, j = self.req("POST", "/api/basis", b"x", {"X-ReEdit": None, "X-ReEdit-Lang": "en"})
+        self.assertEqual((st, j["fehler"]), (403, "only from the Re:Edit page"))
+        st, j = self.req("POST", "/api/flash", b"{}", self.EN)
+        if j["fehler"] != reedit.can_flash("en")[1]:           # Flashen moeglich: Bestaetigung fehlt
+            self.assertEqual(j["fehler"], "Writing to the F1 must be confirmed.")
+
+    def test_upload_junk_english_and_status_message(self):
+        st, j = self.req("POST", "/api/basis", os.urandom(70000), {"X-Dateiname": "DeviceUpdater.exe",
+                                                                     "X-ReEdit-Lang": "en"})
+        self.assertEqual(st, 200)
+        self.assertFalse(j["ok"])
+        self.assertIn("No F1 image (17CC:1120) found", j["fehler"])
+        self.assertIn("F1-Image", self.req("GET", "/api/status")[1]["basis_meldung"])
+        self.assertIn("No F1 image", self.req("GET", "/api/status", headers=self.EN)[1]["basis_meldung"])
+        st, j = self.req("POST", "/api/basis", b"", self.EN)
+        self.assertIn("File empty or too large", j["fehler"])
+
+    def test_templates_endpoint(self):
+        st, j = self.req("GET", "/api/vorlagen", headers=self.EN)
+        self.assertEqual(st, 200)
+        self.assertTrue(j)
+        for v in j:
+            self.assertNotIn("fehler", v)
+            self.assertTrue(v["name_en"] and v["beschreibung_en"], v["datei"])
+            self.assertNotEqual(v["name_en"], v["name"], v["datei"])
+
+    def test_serves_i18n_js(self):
+        d = os.path.join(self.data, "ui")
+        os.makedirs(d)
+        _setup.write_file(os.path.join(d, "i18n.js"), b"window.I18N = {};\n")
+        with mock.patch.object(reedit, "UI", d):
+            c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+            try:
+                c.request("GET", "/i18n.js")
+                r = c.getresponse()
+                body = r.read()
+            finally:
+                c.close()
+        self.assertEqual(r.status, 200)
+        self.assertTrue(r.getheader("Content-Type").startswith("text/javascript"))
+        self.assertEqual(body, b"window.I18N = {};\n")
 
 
 if __name__ == "__main__":

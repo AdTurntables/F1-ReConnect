@@ -22,6 +22,11 @@ Was der Server macht:
   * Flashen (ueber tools/f1dfu/f1dfu.py; Windows: NIs Treiber kf1usb, macOS/Linux: libusb ueber pyusb,
     experimentell): pruefen -> enter -> download -> exit -> Kontroll-Upload mit Hash-Vergleich -> exit.
 Der Server hoert nur auf 127.0.0.1.
+
+Sprache: Die Oberflaeche schickt bei jeder Anfrage "X-ReEdit-Lang: de|en" (fehlt er: de). Alle Texte, die an die
+Oberflaeche gehen (fehler, Meldungen zur Basis-Firmware, flashen_grund, Protokoll der Flash-/Lese-Vorgaenge), kommen
+in dieser Sprache; ein Flash-/Lese-Vorgang merkt sich die Sprache beim Start. Rohe f1dfu-Ausgabe bleibt unuebersetzt.
+Kennungen (state, step, basis_suche) bleiben deutsch und unveraendert.
 """
 import argparse
 import datetime
@@ -71,20 +76,95 @@ def inside(path, root):
     r = os.path.normcase(os.path.realpath(root))
     p = os.path.normcase(os.path.realpath(path))
     return p.startswith(r + os.sep)
+
+
+# ------------------------------------------------------------------------------------------- Sprache
+LANGS = ("de", "en")
+Msg = f1cfg.Msg                     # Text deutsch (str), englische Fassung in .en
+
+
+def lang_of(value):
+    """Wert des Headers X-ReEdit-Lang -> "de" oder "en" (fehlt/unbekannt: "de")."""
+    v = (value or "").strip().lower()
+    return "en" if v.startswith("en") else "de"
+
+
+def tr(lang, de, en):
+    return en if lang == "en" else de
+
+
+class ReEditError(f1cfg.CfgError):
+    """Zweisprachiger Fehler des Servers (ValueError; str(e) deutsch, e.text(lang))."""
+
+
+# deutsche Meldungen anderer Module (aus_ni_firmware, f1.image) -> Englisch; Unbekanntes bleibt deutsch
+_EXT = [
+    (r"Kein F1-Image \(17CC:1120\) in (.*) gefunden\. Benoetigt wird NIs Device Updater \(z\. B\. 1\.7\.0 oder "
+     r"1\.2\.0, Windows oder Mac\)\.",
+     r"No F1 image (17CC:1120) found in \1. You need NI's Device Updater (e.g. 1.7.0 or 1.2.0, Windows or Mac)."),
+    (r"Das gefundene F1-Image ist nicht NIs Firmware 0x000B \(SHA-256 (\w+)\)\.",
+     r"The F1 image found is not NI's firmware 0x000B (SHA-256 \1)."),
+    (r"Ergebnis stimmt nicht \(SHA-256 (\w+)\)\.", r"Result does not match (SHA-256 \1)."),
+    (r"Ergebnis ist kein sendbares F1-Image: (.*)", r"Result is not a sendable F1 image: \1"),
+    (r"zu kurz fuer einen Image-Kopf", r"too short for an image header"),
+    (r"Datei hat nur (\d+) Byte", r"File has only \1 bytes"),
+    (r"Datei hat (\d+) Byte, Image laut Kopf (\d+)", r"File has \1 bytes, image according to header \2"),
+    (r"Tag (\w+) statt (\w+)", r"Tag \1 instead of \2"),
+]
+
+
+# Namen aus tools/f1dfu/known_images.json (die Whitelist bleibt unveraendert) -> Englisch fuer die Oberflaeche
+_BASE_NAME_EN = {
+    "F1 Stufe 4 (Re:Edit-Basis, Tabellenformat 2 mit Pad-Baenken, Startanimation als eigener Blob): frei belegbar, "
+    "SHIFT-Ebene, Umschalter, lokale LEDs; Standardbelegung = Stufe 2/3":
+    "F1 stage 4 (Re:Edit base, table format 2 with pad banks, start animation as its own blob): freely mappable, "
+    "SHIFT layer, toggles, local LEDs; default mapping = stage 2/3",
+}
+
+
+def base_name(name, lang):
+    """Name eines Whitelist-Eintrags in der Sprache lang (unbekannte Namen bleiben, wie sie sind)."""
+    return _BASE_NAME_EN.get(name, name) if lang == "en" else name
+
+
+def ext_text(text, lang):
+    """Bekannte deutsche Meldung eines anderen Moduls uebersetzen; Unbekanntes bleibt, wie es ist."""
+    text = str(text)
+    if lang != "en":
+        return text
+    for pat, repl in _EXT:
+        m = re.fullmatch(pat, text, re.S)
+        if m:
+            return m.expand(repl)
+    return text
+
+
+def err_text(e, lang):
+    """Text einer Ausnahme in der Sprache lang (zweisprachige Fehler direkt, sonst bekannte Texte uebersetzen)."""
+    if isinstance(e, f1cfg.CfgError):
+        return e.text(lang)
+    return ext_text(e, lang)
+
+
+def msg_text(m, lang):
+    return m.text(lang) if isinstance(m, Msg) else str(m)
+
+
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".png": "image/png", ".ico": "image/x-icon"}
 
 
 # ------------------------------------------------------------------------------------------- Basis-Image
-def base_image():
-    """(bytes, Eintrag) des geprueften Stufe-4-Images oder (None, Grund)."""
+def base_image(lang="de"):
+    """(bytes, Eintrag) des geprueften Stufe-4-Images oder (None, Grund in der Sprache lang)."""
     try:
         kn = known.load()
     except known.KnownListError as e:
-        return None, "Whitelist kaputt: %s" % e
+        return None, tr(lang, "Whitelist kaputt: %s" % e, "Whitelist broken: %s" % e)
     entries = [(h, e) for h, e in kn.items() if e.get("rolle") == "stufe4" and e.get("datei")]
     if not entries:
-        return None, "Kein Stufe-4-Image in tools/f1dfu/known_images.json eingetragen."
+        return None, tr(lang, "Kein Stufe-4-Image in tools/f1dfu/known_images.json eingetragen.",
+                        "No stage 4 image listed in tools/f1dfu/known_images.json.")
     for h, e in entries:
         path = base_path_for(e)
         if not os.path.exists(path):
@@ -93,8 +173,10 @@ def base_image():
             raw = fh.read()
         if known.sha256(raw) == h:
             return raw, dict(e, sha256=h)
-    return None, ("Die Basis-Firmware fehlt noch oder passt nicht zur Whitelist (%s). Re:Edit baut sie aus NIs "
-                  "kostenlosem Device Updater 1.7.0 (DeviceUpdater_170_PC.zip)." % paths.base_image_path())
+    return None, tr(lang, "Die Basis-Firmware fehlt noch oder passt nicht zur Whitelist (%s). Re:Edit baut sie aus NIs "
+                          "kostenlosem Device Updater 1.7.0 (DeviceUpdater_170_PC.zip)." % paths.base_image_path(),
+                    "The base firmware is still missing or does not match the whitelist (%s). Re:Edit builds it from "
+                    "NI's free Device Updater 1.7.0 (DeviceUpdater_170_PC.zip)." % paths.base_image_path())
 
 
 def base_path_for(entry):
@@ -130,13 +212,15 @@ def build_base_from(src):
     h = known.sha256(out)
     e = kn.get(h)
     if not e or e.get("rolle") != "stufe4" or not e.get("datei"):
-        raise ValueError("Ergebnis (SHA-256 %s) steht nicht als Stufe-4-Basis in der Whitelist." % h[:16])
+        raise ReEditError("Ergebnis (SHA-256 %s) steht nicht als Stufe-4-Basis in der Whitelist." % h[:16],
+                          "Result (SHA-256 %s) is not listed as stage 4 base in the whitelist." % h[:16])
     root = paths.data_root()
     target = base_path_for(e)
     orig_path = paths.data_path("work", "original", "f1_ni_original.bin")
     for p in (target, orig_path):
         if not inside(p, root):
-            raise ValueError("Ziel %s liegt nicht im Datenordner %s." % (p, root))
+            raise ReEditError("Ziel %s liegt nicht im Datenordner %s." % (p, root),
+                              "Target %s is not inside the data folder %s." % (p, root))
     _write_atomic(target, out)
     if not os.path.exists(orig_path):
         _write_atomic(orig_path, orig)
@@ -182,7 +266,7 @@ class BaseSetup:
     """Zustand der Basis-Einrichtung (automatische Suche beim Start bzw. Upload aus der Oberflaeche)."""
     lock = threading.Lock()
     state = "aus"              # aus | sucht | fertig | fehlt
-    message = ""
+    message = ""               # Msg (deutsch, englisch in .en) oder ""
 
 
 def auto_build_base(places=None):
@@ -194,26 +278,31 @@ def auto_build_base(places=None):
     try:
         known.load()
     except known.KnownListError as e:
-        BaseSetup.state, BaseSetup.message = "fehlt", "Whitelist kaputt: %s" % e
+        BaseSetup.state, BaseSetup.message = "fehlt", Msg("Whitelist kaputt: %s" % e, "Whitelist broken: %s" % e)
         return False                                   # kaputte Whitelist: nichts bauen
     if not BaseSetup.lock.acquire(blocking=False):
         return False
     try:
-        BaseSetup.state, BaseSetup.message = "sucht", "Suche NIs Device Updater ..."
+        BaseSetup.state, BaseSetup.message = "sucht", Msg("Suche NIs Device Updater ...",
+                                                          "Searching for NI's Device Updater ...")
         cands = updater_places() if places is None else places
         errs = []
         for c in cands:
             try:
                 name = build_base_from(c)
             except (OSError, ValueError, KeyError) as e:
-                errs.append("%s: %s" % (os.path.basename(c), e))
+                errs.append(Msg("%s: %s" % (os.path.basename(c), err_text(e, "de")),
+                                "%s: %s" % (os.path.basename(c), err_text(e, "en"))))
                 continue
             BaseSetup.state = "fertig"
-            BaseSetup.message = "Basis-Firmware aus %s eingerichtet (%s)." % (os.path.basename(c), name)
+            BaseSetup.message = Msg("Basis-Firmware aus %s eingerichtet (%s)." % (os.path.basename(c), name),
+                                    "Base firmware set up from %s (%s)." % (os.path.basename(c), base_name(name, "en")))
             return True
         BaseSetup.state = "fehlt"
-        BaseSetup.message = ("Kein passender Device Updater gefunden." if not errs else
-                             "Keine passende Datei gefunden: " + "; ".join(errs))
+        BaseSetup.message = (Msg("Kein passender Device Updater gefunden.", "No suitable Device Updater found.")
+                             if not errs else
+                             Msg("Keine passende Datei gefunden: " + "; ".join(errs),
+                                 "No suitable file found: " + "; ".join(x.en for x in errs)))
         return False
     finally:
         BaseSetup.lock.release()
@@ -236,41 +325,52 @@ def _transport():
         return None
 
 
-def can_flash():
-    """(moeglich, Grund). Windows: NIs Treiber kf1usb. macOS/Linux: libusb ueber pyusb (f1/transport.py, f1/usbio.py)."""
+def can_flash(lang="de", lesen=False):
+    """(moeglich, Grund in der Sprache lang). Windows: NIs Treiber kf1usb. macOS/Linux: libusb ueber pyusb
+    (f1/transport.py, f1/usbio.py). lesen=True: Grund fuer 'Belegung aus dem F1 lesen' formuliert."""
     if windows():
         return True, ""
-    where = "auf dem Mac" if is_mac() else "unter Linux"
-    tr = _transport()
-    if tr is None:
-        return False, ("Flashen %s fehlt in dieser Version (kein USB-Zugriff). Firmware-Datei erzeugen und unter "
-                       "Windows flashen." % where)
+    where = tr(lang, "auf dem Mac" if is_mac() else "unter Linux", "on the Mac" if is_mac() else "on Linux")
+    what = tr(lang, "Lesen aus dem F1" if lesen else "Flashen", "Reading from the F1" if lesen else "Writing to the F1")
+    tport = _transport()
+    if tport is None:
+        return False, tr(lang, "%s %s fehlt in dieser Version (kein USB-Zugriff). Firmware-Datei erzeugen und unter "
+                               "Windows flashen." % (what, where),
+                         "%s %s is not available in this version (no USB access). Create a firmware file and write "
+                         "it to the F1 on Windows." % (what, where))
     try:
-        if hasattr(tr, "problem"):
-            prob = tr.problem()
+        if hasattr(tport, "problem"):
+            prob = tport.problem()
         else:
-            prob = None if importlib.util.find_spec("usb") else "pyusb fehlt"
+            prob = None if importlib.util.find_spec("usb") else tr(lang, "pyusb fehlt", "pyusb missing")
     except Exception as e:     # noqa: BLE001
         prob = "%s: %s" % (type(e).__name__, e)
     if prob:
-        return False, ("Flashen %s geht hier nicht: %s. Re:Edit braucht dafuer pyusb und libusb (pip install pyusb "
-                       "libusb-package; im fertigen Programm enthalten). Sonst: Firmware-Datei erzeugen und unter "
-                       "Windows flashen." % (where, str(prob).rstrip(". ")))
+        return False, tr(lang, "%s %s geht hier nicht: %s. Re:Edit braucht dafür pyusb und libusb (pip install pyusb "
+                               "libusb-package; im fertigen Programm enthalten). Sonst: Firmware-Datei erzeugen und "
+                               "unter Windows flashen." % (what, where, str(prob).rstrip(". ")),
+                         "%s %s does not work here: %s. Re:Edit needs pyusb and libusb for this (pip install pyusb "
+                         "libusb-package; included in the finished program). Otherwise: create a firmware file and "
+                         "write it to the F1 on Windows." % (what, where, str(prob).rstrip(". ")))
     return True, ""
 
 
-def flash_info():
+def flash_info(lang="de"):
     """Kurzer Text fuer die Oberflaeche, wie hier geflasht wird."""
     if windows():
-        return "Windows, NI-Treiber"
-    return ("macOS" if is_mac() else "Linux") + ", libusb - experimentell, am Geraet noch nicht getestet"
+        return tr(lang, "Windows, NI-Treiber", "Windows, NI driver")
+    return ("macOS" if is_mac() else "Linux") + tr(lang, ", libusb - experimentell, am Gerät noch nicht getestet",
+                                                   ", libusb - experimental, not yet tested on the device")
 
 
-def not_found_text():
+def not_found_text(lang="de"):
     if windows():
-        return "F1 nicht erreichbar. Angeschlossen? NI-Treiber installiert? Traktor/Controller Editor beendet?"
-    return ("F1 nicht erreichbar. Angeschlossen (am besten direkt, ohne USB-Hub)? Traktor/Controller Editor beendet? "
-            "(Flashen %s ist experimentell.)" % ("auf dem Mac" if is_mac() else "unter Linux"))
+        return tr(lang, "F1 nicht erreichbar. Angeschlossen? NI-Treiber installiert? Traktor/Controller Editor beendet?",
+                  "F1 not reachable. Connected? NI driver installed? Traktor/Controller Editor closed?")
+    return tr(lang, "F1 nicht erreichbar. Angeschlossen (am besten direkt, ohne USB-Hub)? Traktor/Controller Editor "
+                    "beendet? (Flashen %s ist experimentell.)" % ("auf dem Mac" if is_mac() else "unter Linux"),
+              "F1 not reachable. Connected (preferably directly, without a USB hub)? Traktor/Controller Editor "
+              "closed? (Writing to the F1 %s is experimental.)" % ("on the Mac" if is_mac() else "on Linux"))
 
 
 def safe_name(s):
@@ -331,8 +431,9 @@ class FlashJob:
     lock = threading.Lock()
     current = None
 
-    def __init__(self, raw, label, kind="schreiben", mapping=None):
+    def __init__(self, raw, label, kind="schreiben", mapping=None, lang="de"):
         self.raw = raw
+        self.lang = lang               # Sprache der Protokollzeilen (beim Start festgelegt)
         self.label = label
         self.kind = kind               # schreiben | lesen
         self.mapping = mapping         # nach dem Schreiben als "im F1" merken
@@ -345,6 +446,9 @@ class FlashJob:
 
     def say(self, text):
         self.log.append("%6.1f s  %s" % (time.time() - self.started, text))
+
+    def t(self, de, en):
+        return tr(self.lang, de, en)
 
     def f1dfu(self, *args, timeout=180):
         self.say("$ f1dfu " + " ".join(args))
@@ -374,14 +478,14 @@ class FlashJob:
         return False
 
     def fail(self, text):
-        self.say("FEHLER: " + text)
+        self.say(self.t("FEHLER: ", "ERROR: ") + text)
         self.state = "fehler"
 
     def run(self):
         try:
             self._run_lesen() if self.kind == "lesen" else self._run()
         except Exception as e:     # noqa: BLE001 - jede Ausnahme in den Log
-            self.fail("%s: %s" % (type(e).__name__, e))
+            self.fail("%s: %s" % (type(e).__name__, err_text(e, self.lang)))
         finally:
             with FlashJob.lock:
                 pass
@@ -395,28 +499,34 @@ class FlashJob:
         with open(path, "wb") as fh:
             fh.write(self.raw)
         rel = path                     # absoluter Pfad im Datenordner (f1dfu prueft gegen paths.data_root())
-        self.say("Firmware-Datei %s (SHA-256 %s)" % (rel, sha))
+        self.say(self.t("Firmware-Datei %s (SHA-256 %s)", "Firmware file %s (SHA-256 %s)") % (rel, sha))
 
         self.step = "Datei pruefen"
         rc, _ = self.f1dfu("pruefen", rel, timeout=60)
         if rc != 0:
-            return self.fail("Datei nicht zulaessig (pruefen = %d), nichts gesendet." % rc)
+            return self.fail(self.t("Datei nicht zulässig (prüfen = %d), nichts gesendet.",
+                                    "File not allowed (check = %d), nothing sent.") % rc)
 
         self.step = "F1 suchen"
         m = self.mode()
         if m is None:
-            return self.fail(not_found_text())
+            return self.fail(not_found_text(self.lang))
         if m == "laufzeit":
             self.step = "In den DFU-Modus wechseln"
             rc, _ = self.f1dfu("enter", timeout=30)
             if rc != 0 or not self.wait_mode("dfu"):
-                return self.fail("F1 kam nicht im DFU-Modus zurueck. Nichts geschrieben. USB kurz abziehen, dann erneut.")
+                return self.fail(self.t("F1 kam nicht im DFU-Modus zurück. Nichts geschrieben. USB kurz abziehen, "
+                                        "dann erneut.",
+                                        "F1 did not come back in DFU mode. Nothing written. Briefly unplug USB, "
+                                        "then try again."))
 
         self.step = "Firmware schreiben"
         rc, _ = self.f1dfu("download", rel, "--schreiben-freigegeben", timeout=300)
         if rc != 0:
-            return self.fail("Schreiben fehlgeschlagen. Der F1 bleibt im DFU-Modus; Werks-Image/Rueckweg siehe "
-                             "docs/ANLEITUNG_FLASHEN.md (revert bzw. Original schreiben).")
+            return self.fail(self.t("Schreiben fehlgeschlagen. Der F1 bleibt im DFU-Modus; Werks-Image/Rückweg siehe "
+                                    "docs/ANLEITUNG_FLASHEN.md (revert bzw. Original schreiben).",
+                                    "Writing failed. The F1 stays in DFU mode; for the factory image/way back see "
+                                    "docs/ANLEITUNG_FLASHEN.md (revert or write the original)."))
 
         self.step = "Neustart und Kontrolle"
         self.f1dfu("exit", timeout=30)
@@ -428,27 +538,33 @@ class FlashJob:
         if m == "laufzeit":
             rc, _ = self.f1dfu("enter", timeout=30)
             if rc != 0 or not self.wait_mode("dfu"):
-                self.say("Hinweis: Kontroll-Upload uebersprungen (DFU nicht erreicht). Firmware laeuft.")
+                self.say(self.t("Hinweis: Kontroll-Upload übersprungen (DFU nicht erreicht). Firmware läuft.",
+                                "Note: check read-back skipped (DFU not reached). Firmware is running."))
                 self.state = "fertig"
                 return
         elif m != "dfu":
-            return self.fail("F1 nach dem Schreiben nicht wieder erreichbar. USB abziehen/anstecken und 'f1dfu diag'.")
+            return self.fail(self.t("F1 nach dem Schreiben nicht wieder erreichbar. USB abziehen/anstecken und "
+                                    "'f1dfu diag'.",
+                                    "F1 not reachable again after writing. Unplug/replug USB and run 'f1dfu diag'."))
         ctl = os.path.join(od, "kontrolle_%s_%s.bin" % (stamp, sha[:8]))
         rc, _ = self.f1dfu("upload", ctl, timeout=120)
         ok = False
         if rc == 0 and os.path.exists(ctl):
             got = open(ctl, "rb").read()
             ok = got == self.raw or got == self.raw[:len(got)] and not any(self.raw[len(got):])
-            self.say("Kontroll-Upload: %d Byte, %s" % (len(got), "identisch" if ok else "ABWEICHUNG"))
+            self.say(self.t("Kontroll-Upload: %d Byte, %s", "Check read-back: %d bytes, %s")
+                     % (len(got), self.t("identisch", "identical") if ok else self.t("ABWEICHUNG", "MISMATCH")))
         self.f1dfu("exit", timeout=30)
         if not self.wait_mode("laufzeit", 45):
             self.f1dfu("exit", timeout=30)
             if not self.wait_mode("laufzeit", 30):
-                return self.fail("F1 startet nicht im Laufzeitmodus. USB kurz abziehen.")
+                return self.fail(self.t("F1 startet nicht im Laufzeitmodus. USB kurz abziehen.",
+                                        "F1 does not start in runtime mode. Briefly unplug USB."))
         if not ok:
-            return self.fail("Kontroll-Upload weicht ab - bitte Anleitung (docs/ANLEITUNG_FLASHEN.md) befolgen.")
+            return self.fail(self.t("Kontroll-Upload weicht ab - bitte Anleitung (docs/ANLEITUNG_FLASHEN.md) befolgen.",
+                                    "Check read-back differs - please follow the guide (docs/ANLEITUNG_FLASHEN.md)."))
         self.step = "Fertig"
-        self.say("Fertig: Belegung \"%s\" ist im F1." % self.label)
+        self.say(self.t("Fertig: Belegung \"%s\" ist im F1.", "Done: mapping \"%s\" is on the F1.") % self.label)
         if self.mapping is not None:
             save_im_f1(self.mapping, sha)
         self.state = "fertig"
@@ -461,12 +577,13 @@ class FlashJob:
         self.step = "F1 suchen"
         m = self.mode()
         if m is None:
-            return self.fail(not_found_text())
+            return self.fail(not_found_text(self.lang))
         if m == "laufzeit":
             self.step = "In den DFU-Modus wechseln"
             rc, _ = self.f1dfu("enter", timeout=30)
             if rc != 0 or not self.wait_mode("dfu"):
-                return self.fail("F1 kam nicht im DFU-Modus zurueck. USB kurz abziehen, dann erneut.")
+                return self.fail(self.t("F1 kam nicht im DFU-Modus zurück. USB kurz abziehen, dann erneut.",
+                                        "F1 did not come back in DFU mode. Briefly unplug USB, then try again."))
         self.step = "Firmware lesen"
         path = os.path.join(od, "gelesen_%s.bin" % stamp)
         rc, _ = self.f1dfu("upload", path, timeout=120)
@@ -476,19 +593,24 @@ class FlashJob:
         if not self.wait_mode("laufzeit", 45):
             self.f1dfu("exit", timeout=30)
             if not self.wait_mode("laufzeit", 30):
-                return self.fail("F1 startet nicht im Laufzeitmodus. USB kurz abziehen.")
+                return self.fail(self.t("F1 startet nicht im Laufzeitmodus. USB kurz abziehen.",
+                                        "F1 does not start in runtime mode. Briefly unplug USB."))
         if not raw:
-            return self.fail("Nichts gelesen (keine Update-Kopie im F1 = NI-Werks-Firmware?).")
+            return self.fail(self.t("Nichts gelesen (keine Update-Kopie im F1 = NI-Werks-Firmware?).",
+                                    "Nothing read (no update copy on the F1 = NI factory firmware?)."))
         try:
             table = f1cfg.read_table(raw)
         except Exception as e:     # noqa: BLE001
-            return self.fail("Gelesene Datei ist kein F1-Image: %s" % e)
+            return self.fail(self.t("Gelesene Datei ist kein F1-Image: %s", "File read is not an F1 image: %s")
+                             % err_text(e, self.lang))
         if table is None:
-            return self.fail("Im F1 ist keine Re:Edit-Firmware (Stufe 4), z. B. Stufe 2/3 oder NI-Original.")
+            return self.fail(self.t("Im F1 ist keine Re:Edit-Firmware (Stufe 4), z. B. Stufe 2/3 oder NI-Original.",
+                                    "The F1 has no Re:Edit firmware (stage 4), e.g. stage 2/3 or NI original."))
         self.result = f1cfg.decode(table)
         save_im_f1(self.result, hashlib.sha256(raw).hexdigest())
         self.step = "Fertig"
-        self.say("Fertig: Belegung \"%s\" aus dem F1 gelesen." % self.result.get("name", ""))
+        self.say(self.t("Fertig: Belegung \"%s\" aus dem F1 gelesen.", "Done: mapping \"%s\" read from the F1.")
+                 % self.result.get("name", ""))
         self.state = "fertig"
 
 
@@ -498,6 +620,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *args):   # leise
         pass
+
+    @property
+    def lang(self):
+        """Sprache dieser Anfrage (Header X-ReEdit-Lang; fehlt er: de)."""
+        return lang_of(self.headers.get("X-ReEdit-Lang"))
+
+    def t(self, de, en):
+        return tr(self.lang, de, en)
 
     def send(self, code, body, ctype="application/json; charset=utf-8", extra=None):
         if isinstance(body, (dict, list)):
@@ -516,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n > 2_000_000:
-            raise ValueError("Anfrage zu gross")
+            raise ReEditError("Anfrage zu groß", "Request too large")
         return self.rfile.read(n)
 
     def discard_body(self):
@@ -545,15 +675,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             path = "/index.html"
         if path == "/api/status":
-            raw, info = base_image()
-            fl, why = can_flash()
+            lang = self.lang
+            raw, info = base_image(lang)
+            fl, why = can_flash(lang)
             job = FlashJob.current
             return self.send(200, {
-                "version": VERSION, "basis": bool(raw),
-                "basis_info": (info.get("name") + " (" + info["sha256"][:16] + ")") if raw else info,
-                "basis_suche": BaseSetup.state, "basis_meldung": BaseSetup.message,
+                "version": VERSION, "sprache": lang, "basis": bool(raw),
+                "basis_info": (base_name(info.get("name"), lang) + " (" + info["sha256"][:16] + ")") if raw else info,
+                "basis_suche": BaseSetup.state, "basis_meldung": msg_text(BaseSetup.message, lang),
                 "datenordner": paths.data_root(), "max_upload": MAX_UPLOAD,
-                "flashen": fl, "flashen_grund": why, "flashen_info": flash_info() if fl else "",
+                "flashen": fl, "flashen_grund": why, "flashen_info": flash_info(lang) if fl else "",
                 "flashen_experimentell": bool(fl and not windows()), "plattform": sys.platform,
                 "flash_laeuft": bool(job and job.state == "laeuft")})
         if path == "/api/ping":                     # Lebenszeichen des Fensters (App-Modus beendet sich ohne)
@@ -567,12 +698,15 @@ class Handler(BaseHTTPRequestHandler):
                 for f in sorted(os.listdir(PRESETS)):
                     if f.endswith(".json"):
                         try:
-                            m = json.load(open(os.path.join(PRESETS, f), encoding="utf-8"))
+                            with open(os.path.join(PRESETS, f), encoding="utf-8") as fh:
+                                m = json.load(fh)
                             f1cfg.encode(m)
                             out.append({"datei": f, "name": m.get("name", f), "beschreibung": m.get("beschreibung", ""),
+                                        "name_en": m.get("name_en") or m.get("name", f),
+                                        "beschreibung_en": m.get("beschreibung_en") or m.get("beschreibung", ""),
                                         "belegung": m})
                         except (ValueError, f1cfg.CfgError) as e:
-                            out.append({"datei": f, "fehler": str(e)})
+                            out.append({"datei": f, "fehler": err_text(e, self.lang)})
             return self.send(200, out)
         if path == "/api/flash/status":
             job = FlashJob.current
@@ -586,12 +720,12 @@ class Handler(BaseHTTPRequestHandler):
                 f1cfg.encode(d["belegung"])
                 return self.send(200, d)
             except (OSError, ValueError, KeyError, f1cfg.CfgError):
-                return self.send(404, {"fehler": "noch nichts bekannt"})
+                return self.send(404, {"fehler": self.t("noch nichts bekannt", "nothing known yet")})
         # statische Dateien
         rel = os.path.normpath(path.lstrip("/"))
         full = os.path.join(UI, rel)
         if rel.startswith("..") or not os.path.isfile(full):
-            return self.send(404, {"fehler": "nicht gefunden"})
+            return self.send(404, {"fehler": self.t("nicht gefunden", "not found")})
         with open(full, "rb") as fh:
             data = fh.read()
         return self.send(200, data, MIME.get(os.path.splitext(full)[1], "application/octet-stream"))
@@ -601,9 +735,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if not self.same_origin():
             self.discard_body()
-            return self.send(403, {"fehler": "nur von der Re:Edit-Seite"})
+            return self.send(403, {"fehler": self.t("nur von der Re:Edit-Seite", "only from the Re:Edit page")})
         if path == "/api/basis":
             return self.post_basis()
+        lang = self.lang
         try:
             if path == "/api/pruefen":
                 m = json.loads(self.body() or b"{}")
@@ -611,10 +746,10 @@ class Handler(BaseHTTPRequestHandler):
                     t = f1cfg.encode(m)
                     return self.send(200, {"ok": True, "tabelle": t.hex(), "groesse": len(t)})
                 except f1cfg.CfgError as e:
-                    return self.send(200, {"ok": False, "fehler": str(e)})
+                    return self.send(200, {"ok": False, "fehler": e.text(lang)})
             if path == "/api/image":
                 m = json.loads(self.body() or b"{}")
-                raw, info = base_image()
+                raw, info = base_image(lang)
                 if not raw:
                     return self.send(409, {"fehler": info})
                 img = f1cfg.patch_image(raw, f1cfg.encode(m))
@@ -629,42 +764,48 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     t = f1cfg.read_table(data)
                     if t is None:
-                        return self.send(200, {"ok": False, "fehler": "Keine Re:Edit-Belegung in dieser Datei "
-                                                                     "(kein Stufe-4-Image?)."})
+                        return self.send(200, {"ok": False, "fehler": self.t(
+                            "Keine Re:Edit-Belegung in dieser Datei (kein Stufe-4-Image?).",
+                            "No Re:Edit mapping in this file (not a stage 4 image?).")})
                 return self.send(200, {"ok": True, "belegung": f1cfg.decode(t)})
             if path == "/api/flash":
-                fl, why = can_flash()
+                fl, why = can_flash(lang)
                 if not fl:
                     return self.send(409, {"fehler": why})
                 req = json.loads(self.body() or b"{}")
                 if req.get("bestaetigt") is not True:
-                    return self.send(400, {"fehler": "Flashen muss bestaetigt werden."})
+                    return self.send(400, {"fehler": self.t("Flashen muss bestätigt werden.",
+                                                            "Writing to the F1 must be confirmed.")})
                 with FlashJob.lock:
                     if FlashJob.current and FlashJob.current.state == "laeuft":
-                        return self.send(409, {"fehler": "Es laeuft schon ein Flash-Vorgang."})
-                    raw, info = base_image()
+                        return self.send(409, {"fehler": self.t("Es läuft schon ein Flash-Vorgang.",
+                                                                "A write to the F1 is already running.")})
+                    raw, info = base_image(lang)
                     if not raw:
                         return self.send(409, {"fehler": info})
                     m = req.get("belegung") or {}
                     img = f1cfg.patch_image(raw, f1cfg.encode(m))
                     if not known.lookup(img, known.load()):
-                        return self.send(409, {"fehler": "Erzeugtes Image wird von der Whitelist nicht erkannt."})
-                    FlashJob.current = FlashJob(img, m.get("name", ""), mapping=m)
+                        return self.send(409, {"fehler": self.t(
+                            "Erzeugtes Image wird von der Whitelist nicht erkannt.",
+                            "The generated image is not recognized by the whitelist.")})
+                    FlashJob.current = FlashJob(img, m.get("name", ""), mapping=m, lang=lang)
                     FlashJob.current.thread.start()
                 return self.send(200, {"ok": True})
             if path == "/api/geraet_lesen":
-                fl, why = can_flash()
+                fl, why = can_flash(lang, lesen=True)
                 if not fl:
-                    return self.send(409, {"fehler": why.replace("Flashen geht", "Lesen aus dem F1 geht")})
+                    return self.send(409, {"fehler": why})
                 with FlashJob.lock:
                     if FlashJob.current and FlashJob.current.state == "laeuft":
-                        return self.send(409, {"fehler": "Es laeuft schon ein Vorgang am F1."})
-                    FlashJob.current = FlashJob(b"", "", kind="lesen")
+                        return self.send(409, {"fehler": self.t("Es läuft schon ein Vorgang am F1.",
+                                                                "An operation on the F1 is already running.")})
+                    FlashJob.current = FlashJob(b"", "", kind="lesen", lang=lang)
                     FlashJob.current.thread.start()
                 return self.send(200, {"ok": True})
-            return self.send(404, {"fehler": "unbekannt"})
+            return self.send(404, {"fehler": self.t("unbekannt", "unknown")})
         except (ValueError, f1cfg.CfgError) as e:
-            return self.send(400, {"fehler": str(e)})
+            return self.send(400, {"fehler": err_text(e, lang)})
 
 
     def post_basis(self):
@@ -674,13 +815,17 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = -1
+        lang = self.lang
         if n <= 0 or n > MAX_UPLOAD:
             self.discard_body()
             return self.send(413 if n > MAX_UPLOAD else 400,
-                             {"ok": False, "fehler": "Datei leer oder zu gross (hoechstens %d MB)." % (MAX_UPLOAD >> 20)})
+                             {"ok": False, "fehler": self.t("Datei leer oder zu groß (höchstens %d MB).",
+                                                            "File empty or too large (at most %d MB).")
+                              % (MAX_UPLOAD >> 20)})
         if not BaseSetup.lock.acquire(blocking=False):
             self.discard_body()
-            return self.send(409, {"ok": False, "fehler": "Die Basis-Firmware wird gerade schon eingerichtet."})
+            return self.send(409, {"ok": False, "fehler": self.t("Die Basis-Firmware wird gerade schon eingerichtet.",
+                                                                 "The base firmware is already being set up.")})
         tmp = None
         try:
             code, reply = 200, None
@@ -698,17 +843,19 @@ class Handler(BaseHTTPRequestHandler):
             name = os.path.basename(urllib.parse.unquote(self.headers.get("X-Dateiname", "Datei")))[:120] or "Datei"
             if left:
                 self.close_connection = True
-                code, reply = 400, {"ok": False, "fehler": "Upload unvollstaendig."}
+                code, reply = 400, {"ok": False, "fehler": self.t("Upload unvollständig.", "Upload incomplete.")}
             else:
                 try:
                     info = build_base_from(tmp)
                 except (OSError, ValueError, KeyError) as e:
-                    BaseSetup.state, BaseSetup.message = "fehlt", "%s: %s" % (name, e)
-                    reply = {"ok": False, "fehler": str(e)}
+                    BaseSetup.state = "fehlt"
+                    BaseSetup.message = Msg("%s: %s" % (name, err_text(e, "de")), "%s: %s" % (name, err_text(e, "en")))
+                    reply = {"ok": False, "fehler": err_text(e, lang)}
                 else:
                     BaseSetup.state = "fertig"
-                    BaseSetup.message = "Basis-Firmware aus %s eingerichtet (%s)." % (name, info)
-                    reply = {"ok": True, "basis_info": info, "meldung": BaseSetup.message}
+                    BaseSetup.message = Msg("Basis-Firmware aus %s eingerichtet (%s)." % (name, info),
+                                            "Base firmware set up from %s (%s)." % (name, base_name(info, "en")))
+                    reply = {"ok": True, "basis_info": base_name(info, lang), "meldung": BaseSetup.message.text(lang)}
         finally:
             if tmp and os.path.exists(tmp):          # hochgeladene Datei nie behalten (vor der Antwort loeschen)
                 try:

@@ -56,12 +56,52 @@ SLOTS.update({16: ("shift", "SHIFT"), 17: ("reverse", "REVERSE"), 18: ("type", "
               24: ("stop1", "Stop 1"), 25: ("stop2", "Stop 2"), 26: ("stop3", "Stop 3"), 27: ("stop4", "Stop 4"),
               28: ("sync", "SYNC"), 29: ("quant", "QUANT"), 30: ("capture", "CAPTURE")})
 SLOT_BY_KEY = {k: s for s, (k, _) in SLOTS.items()}
+SLOT_LABEL_EN = {21: "Encoder push"}                         # englische Anzeigenamen, wo sie abweichen
 LED_SLOTS = {s for s in SLOTS if s != 21}                     # Encoder-Druck hat keine LED
 ANALOG = ["knob1", "knob2", "knob3", "knob4", "fader1", "fader2", "fader3", "fader4"]
 
 
+class Msg(str):
+    """Meldung: der Text selbst ist deutsch (wie bisher), die englische Fassung steht in .en."""
+    def __new__(cls, de, en=None):
+        s = str.__new__(cls, de)
+        s.en = str(de) if en is None else str(en)
+        return s
+
+    def text(self, lang="de"):
+        return self.en if lang == "en" else str(self)
+
+
+def _en(x):
+    return getattr(x, "en", str(x))
+
+
+def _cat(w, de, en):
+    """Meldungsteil anhaengen (beide Sprachen)."""
+    return Msg(str(w) + de, _en(w) + en)
+
+
+def _label(s):
+    return Msg(SLOTS[s][1], SLOT_LABEL_EN.get(s, SLOTS[s][1]))
+
+
+def _layer(w, l):
+    return Msg("%s Ebene %d" % (w, l), "%s layer %d" % (_en(w), l))
+
+
 class CfgError(ValueError):
-    pass
+    """Fehler in Belegung/Tabelle/Image. str(e) und .de deutsch, .en englisch, e.text(lang) je Sprache."""
+    def __init__(self, de, en=None):
+        super().__init__(str(de))
+        self.de = str(de)
+        self.en = _en(de) if en is None else str(en)
+
+    def text(self, lang="de"):
+        return self.en if lang == "en" else self.de
+
+
+def _join(problems):
+    return Msg("; ".join(problems), "; ".join(_en(p) for p in problems))
 
 
 # ---------------------------------------------------------------- JSON-Form (Re:Edit) <-> Bytes
@@ -91,10 +131,11 @@ def default_mapping():
 
 def _btn_bytes(e, w):
     ty = _typ(e.get("typ", "aus"), TYPES, w)
-    ch = _int(e.get("kanal", 1), 1, 16, w + " Kanal") - 1
+    ch = _int(e.get("kanal", 1), 1, 16, _cat(w, " Kanal", " channel")) - 1
     b0 = ty | (4 if e.get("umschalter", False) else 0) | (ch << 4)
-    return bytes([b0, _int(e.get("nummer", 0), 0, 127, w + " Nummer"),
-                  _int(e.get("an", 127), 0, 127, w + " Wert an"), _int(e.get("aus", 0), 0, 127, w + " Wert aus")])
+    return bytes([b0, _int(e.get("nummer", 0), 0, 127, _cat(w, " Nummer", " number")),
+                  _int(e.get("an", 127), 0, 127, _cat(w, " Wert an", " on value")),
+                  _int(e.get("aus", 0), 0, 127, _cat(w, " Wert aus", " off value"))])
 
 
 def _btn_dict(b0, num, on, off):
@@ -104,13 +145,15 @@ def _btn_dict(b0, num, on, off):
 
 def _int(v, lo, hi, what):
     if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
-        raise CfgError("%s: %r liegt nicht in %d..%d" % (what, v, lo, hi))
+        raise CfgError("%s: %r liegt nicht in %d..%d" % (what, v, lo, hi),
+                       "%s: %r is not in %d..%d" % (_en(what), v, lo, hi))
     return v
 
 
 def _typ(v, allowed, what):
     if v not in allowed:
-        raise CfgError("%s: Typ %r nicht erlaubt (%s)" % (what, v, ", ".join(sorted(allowed))))
+        raise CfgError("%s: Typ %r nicht erlaubt (%s)" % (what, v, ", ".join(sorted(allowed))),
+                       "%s: type %r not allowed (%s)" % (_en(what), v, ", ".join(sorted(allowed))))
     return TYPES[v]
 
 
@@ -118,9 +161,9 @@ def encode(m):
     """JSON-Belegung -> Tabelle (bytes, CFG_SIZE). Fehlende Elemente = Standard; Fehler -> CfgError."""
     d = default_mapping()
     if not isinstance(m, dict):
-        raise CfgError("Belegung muss ein Objekt sein")
+        raise CfgError("Belegung muss ein Objekt sein", "Mapping must be an object")
     if m.get("format", 1) != 1:
-        raise CfgError("unbekanntes Format %r" % m.get("format"))
+        raise CfgError("unbekanntes Format %r" % m.get("format"), "unknown format %r" % m.get("format"))
     c = bytearray(CFG_SIZE)
     c[0:4] = MAGIC
     c[4] = VERSION
@@ -135,76 +178,83 @@ def encode(m):
     c[6] = 16
     disp = m.get("anzeige", d["anzeige"])
     dump = m.get("dump", d["dump"])
-    c[8] = _int(disp.get("kanal", 1), 1, 16, "Anzeige Kanal") - 1
-    c[9] = _int(disp.get("cc", 100), 0, 127, "Anzeige CC")
-    c[10] = _int(m.get("roh_led_kanal", 2), 1, 16, "Roh-LED-Kanal") - 1
-    c[11] = _int(dump.get("kanal", 16), 1, 16, "Dump Kanal") - 1
-    c[12] = _int(dump.get("cc", 127), 0, 127, "Dump CC")
+    c[8] = _int(disp.get("kanal", 1), 1, 16, Msg("Anzeige Kanal", "Display channel")) - 1
+    c[9] = _int(disp.get("cc", 100), 0, 127, Msg("Anzeige CC", "Display CC"))
+    c[10] = _int(m.get("roh_led_kanal", 2), 1, 16, Msg("Roh-LED-Kanal", "Raw LED channel")) - 1
+    c[11] = _int(dump.get("kanal", 16), 1, 16, Msg("Dump Kanal", "Dump channel")) - 1
+    c[12] = _int(dump.get("cc", 127), 0, 127, Msg("Dump CC", "Dump CC"))
     tasten = m.get("tasten", {})
     for key in tasten:
         if key not in SLOT_BY_KEY:
-            raise CfgError("unbekannte Taste %r" % key)
-    for s, (key, label) in SLOTS.items():
+            raise CfgError("unbekannte Taste %r" % key, "unknown button %r" % key)
+    for s, (key, _) in SLOTS.items():
+        label = _label(s)
         t = tasten.get(key, d["tasten"][key])
         ebenen = t.get("ebene", d["tasten"][key]["ebene"])
         if len(ebenen) != 2:
-            raise CfgError("%s: genau 2 Ebenen erwartet" % label)
+            raise CfgError("%s: genau 2 Ebenen erwartet" % label, "%s: exactly 2 layers expected" % label.en)
         for l, e in enumerate(ebenen):
-            w = "%s Ebene %d" % (label, l + 1)
+            w = _layer(label, l + 1)
             ty = _typ(e.get("typ", "aus"), TYPES, w)
-            ch = _int(e.get("kanal", 1), 1, 16, w + " Kanal") - 1
+            ch = _int(e.get("kanal", 1), 1, 16, _cat(w, " Kanal", " channel")) - 1
             b0 = ty | (4 if e.get("umschalter", False) else 0) | (ch << 4)
             o = O_BTN + (s * 2 + l) * 4
-            c[o:o + 4] = bytes([b0, _int(e.get("nummer", 0), 0, 127, w + " Nummer"),
-                                _int(e.get("an", 127), 0, 127, w + " Wert an"),
-                                _int(e.get("aus", 0), 0, 127, w + " Wert aus")])
-        c[O_LED + 2 * s] = _int(t.get("led_aus", 0), 0, 127, label + " LED aus")
-        c[O_LED + 2 * s + 1] = _int(t.get("led_an", 127), 0, 127, label + " LED an")
+            c[o:o + 4] = bytes([b0, _int(e.get("nummer", 0), 0, 127, _cat(w, " Nummer", " number")),
+                                _int(e.get("an", 127), 0, 127, _cat(w, " Wert an", " on value")),
+                                _int(e.get("aus", 0), 0, 127, _cat(w, " Wert aus", " off value"))])
+        c[O_LED + 2 * s] = _int(t.get("led_aus", 0), 0, 127, _cat(label, " LED aus", " LED off"))
+        c[O_LED + 2 * s + 1] = _int(t.get("led_an", 127), 0, 127, _cat(label, " LED an", " LED on"))
     regler = m.get("regler", {})
     for key in regler:
         if key not in ANALOG:
-            raise CfgError("unbekannter Regler %r" % key)
+            raise CfgError("unbekannter Regler %r" % key, "unknown control %r" % key)
     for i, key in enumerate(ANALOG):
         ebenen = regler.get(key, d["regler"][key]).get("ebene", d["regler"][key]["ebene"])
         if len(ebenen) != 2:
-            raise CfgError("%s: genau 2 Ebenen erwartet" % key)
+            raise CfgError("%s: genau 2 Ebenen erwartet" % key, "%s: exactly 2 layers expected" % key)
         for l, e in enumerate(ebenen):
-            w = "%s Ebene %d" % (key, l + 1)
+            w = _layer(key, l + 1)
             ty = _typ(e.get("typ", "aus"), ("aus", "cc"), w)
-            ch = _int(e.get("kanal", 1), 1, 16, w + " Kanal") - 1
+            ch = _int(e.get("kanal", 1), 1, 16, _cat(w, " Kanal", " channel")) - 1
             o = O_ANA + (i * 2 + l) * 4
-            c[o:o + 4] = bytes([ty | (ch << 4), _int(e.get("nummer", 0), 0, 127, w + " CC"),
-                                _int(e.get("min", 0), 0, 127, w + " min"), _int(e.get("max", 127), 0, 127, w + " max")])
+            c[o:o + 4] = bytes([ty | (ch << 4), _int(e.get("nummer", 0), 0, 127, _cat(w, " CC", " CC")),
+                                _int(e.get("min", 0), 0, 127, _cat(w, " min", " min")),
+                                _int(e.get("max", 127), 0, 127, _cat(w, " max", " max"))])
     ebenen = m.get("encoder", d["encoder"]).get("ebene", d["encoder"]["ebene"])
     if len(ebenen) != 2:
-        raise CfgError("Encoder: genau 2 Ebenen erwartet")
+        raise CfgError("Encoder: genau 2 Ebenen erwartet", "Encoder: exactly 2 layers expected")
     for l, e in enumerate(ebenen):
-        w = "Encoder Ebene %d" % (l + 1)
+        w = _layer("Encoder", l + 1)
         ty = _typ(e.get("typ", "aus"), ("aus", "cc"), w)
-        ch = _int(e.get("kanal", 1), 1, 16, w + " Kanal") - 1
+        ch = _int(e.get("kanal", 1), 1, 16, _cat(w, " Kanal", " channel")) - 1
         mode = e.get("modus", "relativ")
         if mode not in ENC_MODES:
-            raise CfgError("%s: Modus %r unbekannt" % (w, mode))
+            raise CfgError("%s: Modus %r unbekannt" % (w, mode), "%s: unknown mode %r" % (w.en, mode))
         o = O_ENC + l * 4
-        c[o:o + 4] = bytes([ty | (ch << 4), _int(e.get("nummer", 0), 0, 127, w + " CC"), ENC_MODES[mode], 0])
+        c[o:o + 4] = bytes([ty | (ch << 4), _int(e.get("nummer", 0), 0, 127, _cat(w, " CC", " CC")),
+                            ENC_MODES[mode], 0])
     baenke = m.get("baenke", d["baenke"])
     if not isinstance(baenke, list) or len(baenke) != 3:
-        raise CfgError("baenke: genau 3 Eintraege (Bank 2..4) erwartet")
+        raise CfgError("baenke: genau 3 Einträge (Bank 2..4) erwartet",
+                       "baenke: exactly 3 entries (pad bank 2..4) expected")
     for b, bank in enumerate(baenke):
         for key in bank:
             if key not in PADS:
-                raise CfgError("Bank %d: unbekanntes Pad %r" % (b + 2, key))
+                raise CfgError("Bank %d: unbekanntes Pad %r" % (b + 2, key), "Pad bank %d: unknown pad %r" % (b + 2, key))
         for i, key in enumerate(PADS):
             t = bank.get(key, d["baenke"][b][key])
             ebenen = t.get("ebene", d["baenke"][b][key]["ebene"])
             if len(ebenen) != 2:
-                raise CfgError("Bank %d %s: genau 2 Ebenen erwartet" % (b + 2, key))
+                raise CfgError("Bank %d %s: genau 2 Ebenen erwartet" % (b + 2, key),
+                               "Pad bank %d %s: exactly 2 layers expected" % (b + 2, key))
             base = O_BANK + b * BANK_SIZE
             for l, e in enumerate(ebenen):
                 o = base + (i * 2 + l) * 4
-                c[o:o + 4] = _btn_bytes(e, "Bank %d Pad %d Ebene %d" % (b + 2, i + 1, l + 1))
-            c[base + 128 + 2 * i] = _int(t.get("led_aus", 0), 0, 127, "Bank %d Pad %d LED aus" % (b + 2, i + 1))
-            c[base + 129 + 2 * i] = _int(t.get("led_an", 127), 0, 127, "Bank %d Pad %d LED an" % (b + 2, i + 1))
+                c[o:o + 4] = _btn_bytes(e, _layer(Msg("Bank %d Pad %d" % (b + 2, i + 1),
+                                                      "Pad bank %d Pad %d" % (b + 2, i + 1)), l + 1))
+            pad = Msg("Bank %d Pad %d" % (b + 2, i + 1), "Pad bank %d Pad %d" % (b + 2, i + 1))
+            c[base + 128 + 2 * i] = _int(t.get("led_aus", 0), 0, 127, _cat(pad, " LED aus", " LED off"))
+            c[base + 129 + 2 * i] = _int(t.get("led_an", 127), 0, 127, _cat(pad, " LED an", " LED on"))
     name = str(m.get("name", "")).encode("ascii", "replace")[:NAME_LEN - 1]
     c[O_NAME:O_NAME + len(name)] = name
     return bytes(c)
@@ -214,7 +264,7 @@ def decode(c):
     """Tabelle -> JSON-Belegung (Umkehrung von encode)."""
     problems = validate(c)
     if problems:
-        raise CfgError("; ".join(problems))
+        raise CfgError(_join(problems))
     m = {"format": 1, "name": c[O_NAME:O_NAME + NAME_LEN].split(b"\0")[0].decode("ascii", "replace"),
          "shift_umschalter": bool(c[5] & F_SHIFT), "lokale_leds": bool(c[5] & F_LOCAL_LED),
          "pad_baenke": bool(c[5] & F_BANKS),
@@ -258,52 +308,58 @@ def default_table():
 
 
 def validate(c):
-    """Pruefung einer Tabelle (Bytes): Liste der Probleme, leer = gueltig. Gilt auch fuer Tabellen aus Images."""
+    """Pruefung einer Tabelle (Bytes): Liste der Probleme, leer = gueltig. Gilt auch fuer Tabellen aus Images.
+    Jedes Problem ist ein Msg (deutscher Text, englische Fassung in .en)."""
     out = []
     v1 = len(c) == CFG_SIZE_V1 and c[4:5] == b"\x01"
     if len(c) != CFG_SIZE and not v1:
-        return ["Tabelle hat %d statt %d Byte" % (len(c), CFG_SIZE)]
+        return [Msg("Tabelle hat %d statt %d Byte" % (len(c), CFG_SIZE),
+                    "Table has %d instead of %d bytes" % (len(c), CFG_SIZE))]
     if c[0:4] != MAGIC or c[4] != (1 if v1 else VERSION):
-        return ["Kopf %r/%d ist nicht RED1/Version %d" % (bytes(c[0:4]), c[4], VERSION)]
+        return [Msg("Kopf %r/%d ist nicht RED1/Version %d" % (bytes(c[0:4]), c[4], VERSION),
+                    "Header %r/%d is not RED1/version %d" % (bytes(c[0:4]), c[4], VERSION))]
     if c[5] & ~(F_SHIFT | F_LOCAL_LED | (0 if v1 else F_BANKS)):
-        out.append("unbekannte Flags %#x" % c[5])
+        out.append(Msg("unbekannte Flags %#x" % c[5], "unknown flags %#x" % c[5]))
     if c[6] != 16 or c[7] != 0 or any(c[13:16]):
-        out.append("reservierte Kopfbytes nicht Standard")
+        out.append(Msg("reservierte Kopfbytes nicht Standard", "reserved header bytes are not standard"))
     if c[9] > 127 or c[12] > 127 or any(x > 15 for x in (c[8], c[10], c[11])):
-        out.append("Kopfwerte ausserhalb des Bereichs")
+        out.append(Msg("Kopfwerte außerhalb des Bereichs", "header values out of range"))
     for s in range(32):
         for l in range(2):
             o = O_BTN + (s * 2 + l) * 4
             e = c[o:o + 4]
             if s not in SLOTS:
                 if any(e):
-                    out.append("Slot %d ist kein Bedienelement, Eintrag muss 0 sein" % s)
+                    out.append(Msg("Slot %d ist kein Bedienelement, Eintrag muss 0 sein" % s,
+                                   "slot %d is not a control, entry must be 0" % s))
                 continue
             if e[0] & 0x08 or any(x > 127 for x in e[1:4]):
-                out.append("Taste %s Ebene %d ungueltig" % (SLOTS[s][1], l + 1))
+                out.append(Msg("Taste %s Ebene %d ungültig" % (SLOTS[s][1], l + 1),
+                               "button %s layer %d invalid" % (_label(s).en, l + 1)))
         led = c[O_LED + 2 * s:O_LED + 2 * s + 2]
         if (s not in SLOTS and any(led)) or any(x > 127 for x in led):
-            out.append("LED-Werte Slot %d ungueltig" % s)
+            out.append(Msg("LED-Werte Slot %d ungültig" % s, "LED values slot %d invalid" % s))
     for i in range(16):
         e = c[O_ANA + 4 * i:O_ANA + 4 * i + 4]
         if (e[0] & 3) not in (T_OFF, T_CC) or e[0] & 0x0C or any(x > 127 for x in e[1:4]):
-            out.append("Regler %s ungueltig" % ANALOG[i // 2])
+            out.append(Msg("Regler %s ungültig" % ANALOG[i // 2], "control %s invalid" % ANALOG[i // 2]))
     for l in range(2):
         e = c[O_ENC + 4 * l:O_ENC + 4 * l + 4]
         if (e[0] & 3) not in (T_OFF, T_CC) or e[0] & 0x0C or e[1] > 127 or e[2] > 2 or e[3]:
-            out.append("Encoder Ebene %d ungueltig" % (l + 1))
+            out.append(Msg("Encoder Ebene %d ungültig" % (l + 1), "Encoder layer %d invalid" % (l + 1)))
     name = c[O_NAME:O_NAME + NAME_LEN]
     if 0 not in name or any(x > 126 for x in name):
-        out.append("Name ungueltig")
+        out.append(Msg("Name ungültig", "name invalid"))
     if not v1:
         for b in range(3):
             base = O_BANK + b * BANK_SIZE
             for k in range(32):
                 e = c[base + 4 * k:base + 4 * k + 4]
                 if e[0] & 0x08 or any(x > 127 for x in e[1:4]):
-                    out.append("Bank %d Pad %d Ebene %d ungueltig" % (b + 2, k // 2 + 1, k % 2 + 1))
+                    out.append(Msg("Bank %d Pad %d Ebene %d ungültig" % (b + 2, k // 2 + 1, k % 2 + 1),
+                                   "pad bank %d Pad %d layer %d invalid" % (b + 2, k // 2 + 1, k % 2 + 1)))
             if any(x > 127 for x in c[base + 128:base + 160]):
-                out.append("Bank %d LED-Werte ungueltig" % (b + 2))
+                out.append(Msg("Bank %d LED-Werte ungültig" % (b + 2), "pad bank %d LED values invalid" % (b + 2)))
     return out
 
 
@@ -333,10 +389,10 @@ def _solve(f, target):
 def _core(readable):
     h = image.parse_header(readable)
     if h.ncores != 1:
-        raise CfgError("Image hat %d Kern-Images" % h.ncores)
+        raise CfgError("Image hat %d Kern-Images" % h.ncores, "Image has %d core images" % h.ncores)
     off, _flags, words = h.cores[0]
     if off + words * 4 != h.length:
-        raise CfgError("Kern endet nicht am Image-Ende")
+        raise CfgError("Kern endet nicht am Image-Ende", "Core does not end at the end of the image")
     return h, off
 
 
@@ -358,18 +414,19 @@ def patch_image(raw, table):
     """Rohes Stufe-4-Image + Tabelle -> neues rohes Image (gleiche Laenge, CRCs gueltig, Image-CRC unveraendert)."""
     p = image.transfer_problems(raw)
     if p:
-        raise CfgError("Basis-Image ungueltig: " + "; ".join(p))
+        raise CfgError("Basis-Image ungültig: " + "; ".join(p), "Base image invalid: " + "; ".join(p))
     problems = validate(table)
     if problems:
-        raise CfgError("Tabelle ungueltig: " + "; ".join(problems))
+        raise CfgError("Tabelle ungültig: " + _join(problems), "Table invalid: " + _join(problems).en)
     r = bytearray(image.bitrev(raw))
     h, off = _core(r)
     o = table_offset(r)
     if r[o:o + 4] != MAGIC or r[o + 4] != VERSION or len(table) != CFG_SIZE:
-        raise CfgError("Basis ist kein Stufe-4-Image mit Tabellenformat 2 (keine Belegungstabelle bei %#x)" % CFG_ADDR)
+        raise CfgError("Basis ist kein Stufe-4-Image mit Tabellenformat 2 (keine Belegungstabelle bei %#x)" % CFG_ADDR,
+                       "Base is not a stage 4 image with table format 2 (no mapping table at %#x)" % CFG_ADDR)
     end = off + (ANIM_ADDR - LOAD_BASE)         # dahinter liegt die feste Startanimation (bleibt wie in der Basis)
     if any(r[o + CFG_SIZE:end]):
-        raise CfgError("Bereich hinter der Tabelle ist nicht leer")
+        raise CfgError("Bereich hinter der Tabelle ist nicht leer", "Area after the table is not empty")
     r[o:o + CFG_SIZE] = table
     # Pruefwort (letztes Kernwort, letztes Wort im CRC-Bereich) so, dass die Image-CRC gleich bleibt
     pw = h.length - 4
@@ -382,11 +439,11 @@ def patch_image(raw, table):
     r = bytes(r)
     p = image.problems(r)
     if p or image.image_crc(r) != h.image_crc or image.page_crc(r) != h.page_crc:
-        raise CfgError("CRC nach dem Einsetzen falsch: %s" % "; ".join(p))
+        raise CfgError("CRC nach dem Einsetzen falsch: %s" % "; ".join(p), "CRC wrong after inserting: %s" % "; ".join(p))
     out = image.bitrev(r)
     p = image.transfer_problems(out)
     if p:
-        raise CfgError("Ergebnis nicht sendbar: " + "; ".join(p))
+        raise CfgError("Ergebnis nicht sendbar: " + "; ".join(p), "Result cannot be sent: " + "; ".join(p))
     return out
 
 

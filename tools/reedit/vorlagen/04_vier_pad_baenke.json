@@ -1,6 +1,7 @@
 {
  "format": 1,
  "name": "4 Pad-Baenke",
+ "name_en": "4 pad banks",
  "shift_umschalter": true,
  "lokale_leds": true,
  "pad_baenke": true,
@@ -1879,5 +1880,6 @@
    }
   }
  ],
- "beschreibung": "SHIFT halten + Encoder drehen waehlt Bank 1-4 (Anzeige b1-b4). Pads Noten 36-51, Bank n auf MIDI-Kanal n; jede Bank eigene Farbe (blau, gruen, orange, magenta). Tasten leuchten selbst."
+ "beschreibung": "SHIFT halten + Encoder drehen wählt Bank 1-4 (Anzeige b1-b4). Pads Noten 36-51, Bank n auf MIDI-Kanal n; jede Bank eigene Farbe (blau, grün, orange, magenta). Tasten leuchten selbst.",
+ "beschreibung_en": "Hold SHIFT + turn the encoder to select pad bank 1-4 (display b1-b4). Pads play notes 36-51, bank n on MIDI channel n; each bank has its own color (blue, green, orange, magenta). Buttons light up by themselves."
 }

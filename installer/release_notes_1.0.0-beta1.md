@@ -9,7 +9,7 @@ sends; the assignment is stored in the F1 itself.
   start animation.
 - **Re:Connect F1 Installer:** checks your F1, always makes a backup first, writes, reads back and compares. If
   anything does not match, it restores the previous state. "Restore …" brings back NI's factory firmware.
-- **Re:Edit:** graphical editor with templates, live test (Chrome/Edge/Brave) and writing to the F1.
+- **Re:Edit:** graphical editor in German and English, with templates, live test (Chrome/Edge/Brave) and writing to the F1.
 
 ### Downloads
 | File | What for |
@@ -45,7 +45,7 @@ jedes Element sendet; die Belegung steckt im F1 selbst.
 - **Re:Connect F1 Installer:** prüft deinen F1, legt immer zuerst ein Backup an, schreibt, liest zurück und
   vergleicht. Passt etwas nicht, stellt er den vorherigen Stand wieder her. „Wiederherstellen …“ holt NIs
   Werks-Firmware zurück.
-- **Re:Edit:** grafischer Editor mit Vorlagen, Live-Test (Chrome/Edge/Brave) und Schreiben in den F1.
+- **Re:Edit:** grafischer Editor auf Deutsch und Englisch, mit Vorlagen, Live-Test (Chrome/Edge/Brave) und Schreiben in den F1.
 
 ### Downloads
 | Datei | Wofür |

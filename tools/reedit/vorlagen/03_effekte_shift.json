@@ -1,6 +1,7 @@
 {
  "format": 1,
  "name": "Effekte mit SHIFT",
+ "name_en": "Effects with SHIFT",
  "shift_umschalter": true,
  "lokale_leds": true,
  "anzeige": {
@@ -814,7 +815,8 @@
    }
   ]
  },
- "beschreibung": "Knoepfe/Fader steuern Effekte (CC 20-27), mit SHIFT eine zweite Effekt-Ebene (CC 28-35). Pads als farbige Effekt-Schalter (Umschalter, CC 40-55), jede Spalte eigene Farbe.",
+ "beschreibung": "Knöpfe/Fader steuern Effekte (CC 20-27), mit SHIFT eine zweite Effekt-Ebene (CC 28-35). Pads als farbige Effekt-Schalter (Umschalter, CC 40-55), jede Spalte eigene Farbe.",
+ "beschreibung_en": "Knobs/faders control effects (CC 20-27), with SHIFT a second effect layer (CC 28-35). Pads are colored effect switches (toggle, CC 40-55), each column has its own color.",
  "pad_baenke": false,
  "baenke": [
   {

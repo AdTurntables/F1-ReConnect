@@ -1,6 +1,7 @@
 {
  "format": 1,
  "name": "DAW Clip-Matrix",
+ "name_en": "DAW clip matrix",
  "shift_umschalter": true,
  "lokale_leds": true,
  "anzeige": {
@@ -814,7 +815,8 @@
    }
   ]
  },
- "beschreibung": "Pads spielen Clips (Noten 36-51), mit SHIFT zweite Bank auf Kanal 2. Stop-Tasten CC 102-105, SYNC/QUANT/CAPTURE als Umschalter. Pads leuchten beim Druecken.",
+ "beschreibung": "Pads spielen Clips (Noten 36-51), mit SHIFT zweite Bank auf Kanal 2. Stop-Tasten CC 102-105, SYNC/QUANT/CAPTURE als Umschalter. Pads leuchten beim Drücken.",
+ "beschreibung_en": "Pads play clips (notes 36-51), with SHIFT a second bank on channel 2. Stop buttons CC 102-105, SYNC/QUANT/CAPTURE as toggles. Pads light up when pressed.",
  "pad_baenke": false,
  "baenke": [
   {

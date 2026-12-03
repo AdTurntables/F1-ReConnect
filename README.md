@@ -23,7 +23,7 @@ pad, button, knob and fader sends. The assignment is stored in the F1 itself.**
 > **Private hobby project with no commercial background. Not a product of Native Instruments.
 > Use at your own risk, without any warranty.** Current version: **1.0 Beta 1**, a public test run.
 
-![Re:Edit, the editor for the F1 (user interface in German)](grafik/reedit.png)
+![Re:Edit, the editor for the F1 (German and English, switch at the top right)](grafik/reedit_en.png)
 
 ## Why this project?
 I'm not a programmer or an IT specialist. I've been a DJ for many years and always loved my DJ gear, and it made me sad
@@ -174,7 +174,7 @@ legst du fest, was jedes Pad, jede Taste, jeder Knopf und jeder Fader sendet. Di
 > **Privates Hobbyprojekt ohne kommerziellen Hintergrund. Kein Produkt von Native Instruments.
 > Benutzung auf eigene Gefahr, ohne Gewähr.** Aktuelle Version: **1.0 Beta 1**, ein öffentlicher Testlauf.
 
-![Re:Edit, der Editor für den F1](grafik/reedit.png)
+![Re:Edit, der Editor für den F1 (Deutsch und Englisch, Umschalter oben rechts)](grafik/reedit.png)
 
 ## Warum dieses Projekt?
 Ich bin kein Programmierer und kein IT-Spezialist. Ich lege seit vielen Jahren auf und habe meine DJ-Geräte immer
