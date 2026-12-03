@@ -1,5 +1,9 @@
 <h1 align="center">Re:Connect F1</h1>
 
+<p align="center">
+  <img src="grafik/re_connect_intro_f1.gif" alt="F1 Re:Connect animation" width="400">
+</p>
+
 ## F1-Re:Connect
 
 **Use the Native Instruments Traktor Kontrol F1 (MK1) without drivers as a freely assignable USB-MIDI controller:

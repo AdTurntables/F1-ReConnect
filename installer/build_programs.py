@@ -43,6 +43,7 @@ RES_INSTALLER = RES_REEDIT + [
     "installer/reconnect_f1_installer.py",
     "installer/reconnect_f1_gui.py",
     "installer/run_installer.py",
+    "installer/intro.frames",
 ]
 STARTER_INSTALLER = "installer/run_installer.py"
 STARTER_REEDIT = "tools/reedit/reedit_start.py"

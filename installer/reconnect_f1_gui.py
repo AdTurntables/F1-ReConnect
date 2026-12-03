@@ -377,6 +377,56 @@ class App:
 
     # ------------------------------------------------------------------ Intro (Pad-Welle wie in der Firmware)
     def _intro(self):
+        """Startanimation aus intro.frames (wie beim Z2-Installer); fehlt die Datei: eingebaute Animation."""
+        data = self.zi.load_intro_frames()
+        if not data:
+            return self._intro_canvas()
+        pngs, ms = data
+        top = tk.Toplevel(self.root, bg="black")
+        top.overrideredirect(True)
+        try:
+            top.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        try:
+            first = tk.PhotoImage(data=pngs[0])
+        except tk.TclError:
+            top.destroy()
+            return self._intro_canvas()
+        w, h = first.width(), first.height()
+        top.geometry("%dx%d+%d+%d" % (w, h, (top.winfo_screenwidth() - w) // 2, (top.winfo_screenheight() - h) // 2))
+        lab = tk.Label(top, image=first, bg="black", bd=0, cursor="hand2")
+        lab.pack()
+        st = {"done": False, "img": first}
+
+        def finish(_=None):
+            if st["done"]:
+                return
+            st["done"] = True
+            top.destroy()
+            self._show_main()
+
+        def step(i):
+            if st["done"]:
+                return
+            if i >= len(pngs):
+                self.root.after(600, finish)
+                return
+            try:
+                st["img"] = tk.PhotoImage(data=pngs[i])
+            except tk.TclError:
+                return finish()
+            lab.configure(image=st["img"])
+            self.root.after(ms, step, i + 1)
+
+        for wdg in (top, lab):
+            wdg.bind("<Button-1>", finish)
+        top.bind("<Key>", finish)
+        top.focus_force()
+        self.root.after(15000, finish)
+        self.root.after(ms, step, 1)
+
+    def _intro_canvas(self):
         W, H = self.px(420), self.px(520)
         top = tk.Toplevel(self.root, bg="#15181e")
         top.overrideredirect(True)

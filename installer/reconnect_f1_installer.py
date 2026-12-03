@@ -22,6 +22,7 @@ import hashlib
 import json
 import locale
 import os
+import struct
 import sys
 import time
 
@@ -227,6 +228,29 @@ def find_file(name):
         if os.path.isfile(p):
             return p
     return None
+
+
+def load_intro_frames():
+    """intro.frames (installer/make_intro_frames.py): b"F1FRAMES", Anzahl, Bilddauer in ms, dann je Bild Laenge + PNG.
+    Rueckgabe (Liste PNG-Bytes, ms) oder None (fehlt/kaputt -> der Installer zeigt die eingebaute Animation)."""
+    p = find_file("intro.frames")
+    if not p:
+        return None
+    try:
+        with open(p, "rb") as fh:
+            raw = fh.read()
+        if raw[:8] != b"F1FRAMES":
+            return None
+        n, ms = struct.unpack_from("<II", raw, 8)
+        o, out = 16, []
+        for _ in range(n):
+            ln = struct.unpack_from("<I", raw, o)[0]
+            o += 4
+            out.append(raw[o:o + ln])
+            o += ln
+        return (out, max(20, ms)) if out else None
+    except (OSError, struct.error):
+        return None
 
 
 MAC_APP_PATTERNS = ("Device*Updater*.app", os.path.join("Device*Updater*", "Device*Updater*.app"))
