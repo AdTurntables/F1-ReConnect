@@ -15,7 +15,7 @@ Haken-Muster (TX- und RX-Haken, nur Ziel/Stack verschieden; der TX-Haken hat kei
     r0 ueber das in eigenem_top[0] gesicherte lr zurueck.
 Gate f1_gate (Eingabe-Thread, 0x10fb4): siehe gen(); nur r1/r11, kein Stack.
 Keine neuen Hardware-Ressourcen (kein getr/freer/Thread/Timer/Lock, verify_s2.py prueft das).
-Interrupts werden nirgends gesperrt (in diesen Threads gibt es keine ISR, siehe docs/STUFE2_3.md).
+Interrupts werden nirgends gesperrt (in diesen Threads gibt es keine ISR, siehe STUFE2_3.md in der Git-Historie bis Commit bdc4748).
 """
 import re
 import sys

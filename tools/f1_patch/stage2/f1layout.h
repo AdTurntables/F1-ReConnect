@@ -2,7 +2,7 @@
  * f1layout.h - feste Adressen fuer den Stufe-2/3-Blob (Traktor Kontrol F1 MK1, NI-Firmware 0x000B).
  *
  * Wird von f1glue.c, gen_hooks.py (liest die #define-Zeilen) und f1_stage2.py (prueft die Werte) benutzt.
- * Alle NI-Adressen sind im Listing work/core0.lst belegt (siehe docs/STUFE2_3.md, Abschnitt Haken).
+ * Alle NI-Adressen sind im Listing work/core0.lst belegt (siehe STUFE2_3.md, Abschnitt Haken; Entwicklungsnotizen, in der Git-Historie bis Commit bdc4748).
  */
 #ifndef F1LAYOUT_H
 #define F1LAYOUT_H

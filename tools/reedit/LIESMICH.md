@@ -110,4 +110,4 @@ Administrator).
 | `ui/` | Oberfläche (HTML/CSS/JS, keine externen Bibliotheken) |
 | `vorlagen/` | Vorlagen (JSON, wie gespeicherte Belegungen) |
 
-Technik und Prüfungen: `docs/STUFE4_REEDIT.md`.
+Technik und Prüfungen (Entwicklungsnotizen, Stand 1.0 Beta 1): [STUFE4_REEDIT.md](https://github.com/AdTurntables/F1-ReConnect/blob/bdc4748/docs/STUFE4_REEDIT.md).
