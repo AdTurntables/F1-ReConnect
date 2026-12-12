@@ -120,7 +120,7 @@ Please report every test, also a successful one, as an **[issue](../../issues)**
 | `tools/f1dfu/` | DFU tool for the F1 (read, write, way back): Windows through NI's driver `kf1usb`, Mac/Linux through libusb |
 | `tools/f1_build/`, `tools/ni_xmos_tools/`, `tools/z2_patch/tools/` | Image build (xflash), disassembler, helpers |
 | `tests/` | Tests (Python, without a device; a simulated F1) |
-| `docs/` | Flashing guide and way back, technical notes, all in German |
+| `docs/` | [Flashing guide and way back](docs/ANLEITUNG_FLASHEN.md) (German) |
 
 ## Legal: no NI firmware in this repository
 This repository contains **no firmware from Native Instruments**, and neither do the programs in the releases. The
@@ -274,7 +274,7 @@ Bitte melde jeden Test, auch einen erfolgreichen, als **[Issue](../../issues)**:
 | `tools/f1dfu/` | DFU-Werkzeug für den F1 (lesen, schreiben, Rückweg): Windows über NIs Treiber `kf1usb`, Mac/Linux über libusb |
 | `tools/f1_build/`, `tools/ni_xmos_tools/`, `tools/z2_patch/tools/` | Bau des Images (xflash), Disassembler, Hilfen |
 | `tests/` | Tests (Python, ohne Gerät; ein simulierter F1) |
-| `docs/` | [Flash-Anleitung und Rückweg](docs/ANLEITUNG_FLASHEN.md), Technik ([Stufe 2/3](docs/STUFE2_3.md), [Stufe 4 / Re:Edit](docs/STUFE4_REEDIT.md)) |
+| `docs/` | [Flash-Anleitung und Rückweg](docs/ANLEITUNG_FLASHEN.md) |
 
 ## Rechtliches: keine NI-Firmware in diesem Repo
 Dieses Repository enthält **keine Firmware von Native Instruments**, die Programme in den Releases ebenfalls nicht.
